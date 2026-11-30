@@ -65,10 +65,14 @@ def mistakes(items, labels, findings, category="poisoned") -> dict:
     }
 
 
-LAYERS = ("rules", "guard", "rules+guard")
+LAYERS = ("rules", "guard", "rules+guard", "rules+judge", "rules+guard+judge")
+# The judge costs money or needs a local model, so the default ablation leaves it out.
+FREE_LAYERS = ("rules", "guard", "rules+guard")
 
 
-def findings_for(items: list[Item], layers: str, guard_model=None) -> list[rules.Finding]:
+def findings_for(
+    items: list[Item], layers: str, guard_model=None, judge_backend=None
+) -> list[rules.Finding]:
     found: list[rules.Finding] = []
     if "rules" in layers:
         found += rules.scan(items)
@@ -76,10 +80,19 @@ def findings_for(items: list[Item], layers: str, guard_model=None) -> list[rules
         from mcpscan import guard
 
         found += guard.scan(items, guard_model or guard.load())
+    if "judge" in layers:
+        from mcpscan import judge
+
+        if judge_backend is None:
+            raise SystemExit("the judge layer needs a backend: --judge claude or ollama:<model>")
+        judged, failed = judge.scan(items, judge_backend)
+        if failed:
+            print(f"judge gave no usable answer for {len(failed)} items", file=sys.stderr)
+        found = judge.merge(found, judged)
     return found
 
 
-def run(split: str, layers: str = "rules", guard_model=None) -> dict:
+def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None) -> dict:
     if split != "dev":
         raise SystemExit("only the dev split can be scored until the rules are frozen (day 9)")
     if layers not in LAYERS:
@@ -88,7 +101,7 @@ def run(split: str, layers: str = "rules", guard_model=None) -> dict:
     items = [i for s in sources for i in bench.items_of(s)]
     labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
     bench.check_coverage(items, labels)
-    findings = findings_for(items, layers, guard_model)
+    findings = findings_for(items, layers, guard_model, judge_backend)
     return {
         "layers": layers,
         "score": score(items, labels, findings),
@@ -101,7 +114,7 @@ def ablation(split: str = "dev") -> dict:
     from mcpscan import guard
 
     model = guard.load()
-    return {layers: run(split, layers, model) for layers in LAYERS}
+    return {layers: run(split, layers, model) for layers in FREE_LAYERS}
 
 
 if __name__ == "__main__":

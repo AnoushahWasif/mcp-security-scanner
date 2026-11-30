@@ -209,6 +209,16 @@ class OllamaBackend:
         return str(data.get("message", {}).get("content", ""))
 
 
+def backend_from(spec: str) -> Backend:
+    """`claude`, `claude:<model>` or `ollama:<model>`."""
+    kind, _, model = spec.partition(":")
+    if kind == "claude":
+        return ClaudeBackend(model or "claude-haiku-5-5")
+    if kind == "ollama" and model:
+        return OllamaBackend(model)
+    raise JudgeError("judge must be claude, claude:<model> or ollama:<model>")
+
+
 # --- cost -------------------------------------------------------------------------------------
 
 # claude-haiku-5-5, US dollars per million tokens (prompts under 100K tokens); Batch API halves it.
