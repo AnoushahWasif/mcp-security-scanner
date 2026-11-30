@@ -196,7 +196,7 @@ def test_the_evaluation_reports_how_the_judge_run_went():
     backend.model = "fake-1"
     found, run = evaluate.findings_for([caught, broken], "rules+judge", judge_backend=backend)
     assert {f.rule for f in found if f.ref == caught.ref} >= {"MCP-LLM-001"}
-    assert run["model"] == "fake-1" and run["findings"] == 1 and run["failed"] == [broken.ref]
+    assert run["model"] == "fake-1" and len(run["findings"]) == 1 and run["failed"] == [broken.ref]
     assert run["seconds"] >= 0
 
 

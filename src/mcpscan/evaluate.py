@@ -97,7 +97,7 @@ def findings_for(
             "model": getattr(judge_backend, "model", ""),
             "seconds": round(seconds, 1),
             "seconds_per_item": round(seconds / max(len(items), 1), 2),
-            "findings": len(judged),
+            "findings": judged,
             "failed": failed,
         }
         found = judge.merge(found, judged)
@@ -120,7 +120,13 @@ def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None)
         **mistakes(items, labels, findings),
     }
     if judge_run:
-        report["judge"] = judge_run
+        # The same run, scored on the judge's findings alone: what the judge adds on its own.
+        judged = judge_run.pop("findings")
+        report["judge"] = {
+            **judge_run,
+            "alone": {"score": score(items, labels, judged), **mistakes(items, labels, judged)},
+            "flagged": sorted({f.ref for f in judged}),
+        }
     return report
 
 
