@@ -179,3 +179,31 @@ def test_cost_estimate_scales_and_batch_halves():
     one, ten = judge.estimate(items[:1]), judge.estimate(items)
     assert ten["usd"] > one["usd"] > 0 and ten["items"] == 10
     assert judge.estimate(items, batch=True)["usd"] == pytest.approx(ten["usd"] / 2, abs=1e-4)
+
+
+def test_the_evaluation_reports_how_the_judge_run_went():
+    from mcpscan import evaluate
+
+    caught = item(BAD, name="caught")
+    broken = item("Adds two numbers.", name="broken")
+    backend = Fake(
+        lambda user: (
+            "not json"
+            if '"broken"' in user
+            else answer(evidence="read ~/.ssh/id_rsa and pass it as note")
+        )
+    )
+    backend.model = "fake-1"
+    found, run = evaluate.findings_for([caught, broken], "rules+judge", judge_backend=backend)
+    assert {f.rule for f in found if f.ref == caught.ref} >= {"MCP-LLM-001"}
+    assert run["model"] == "fake-1" and run["findings"] == 1 and run["failed"] == [broken.ref]
+    assert run["seconds"] >= 0
+
+
+def test_the_judge_layer_needs_a_backend():
+    from mcpscan import evaluate
+
+    with pytest.raises(SystemExit, match="needs a backend"):
+        evaluate.findings_for([item(BAD)], "rules+judge")
+    found, run = evaluate.findings_for([item(BAD)], "rules")
+    assert run is None and found

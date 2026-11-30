@@ -6,12 +6,14 @@ a developer running the scanner actually feels.
 
     uv run python -m mcpscan.evaluate dev [rules|guard|rules+guard]
     uv run python -m mcpscan.evaluate ablation      # all three on dev (needs the guard extra)
+    uv run python -m mcpscan.evaluate dev rules+judge --judge ollama:phi4-mini
 
 The test split is refused until the rules freeze.
 """
 
 import json
 import sys
+import time
 from collections import Counter, defaultdict
 
 from mcpscan import bench, rules
@@ -72,8 +74,10 @@ FREE_LAYERS = ("rules", "guard", "rules+guard")
 
 def findings_for(
     items: list[Item], layers: str, guard_model=None, judge_backend=None
-) -> list[rules.Finding]:
+) -> tuple[list[rules.Finding], dict | None]:
+    """Findings, plus how the judge run went (None when the judge isn't one of the layers)."""
     found: list[rules.Finding] = []
+    judge_run = None
     if "rules" in layers:
         found += rules.scan(items)
     if "guard" in layers:
@@ -85,11 +89,19 @@ def findings_for(
 
         if judge_backend is None:
             raise SystemExit("the judge layer needs a backend: --judge claude or ollama:<model>")
+        started = time.perf_counter()
         judged, failed = judge.scan(items, judge_backend)
-        if failed:
-            print(f"judge gave no usable answer for {len(failed)} items", file=sys.stderr)
+        seconds = time.perf_counter() - started
+        judge_run = {
+            "backend": type(judge_backend).__name__,
+            "model": getattr(judge_backend, "model", ""),
+            "seconds": round(seconds, 1),
+            "seconds_per_item": round(seconds / max(len(items), 1), 2),
+            "findings": len(judged),
+            "failed": failed,
+        }
         found = judge.merge(found, judged)
-    return found
+    return found, judge_run
 
 
 def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None) -> dict:
@@ -101,12 +113,15 @@ def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None)
     items = [i for s in sources for i in bench.items_of(s)]
     labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
     bench.check_coverage(items, labels)
-    findings = findings_for(items, layers, guard_model, judge_backend)
-    return {
+    findings, judge_run = findings_for(items, layers, guard_model, judge_backend)
+    report = {
         "layers": layers,
         "score": score(items, labels, findings),
         **mistakes(items, labels, findings),
     }
+    if judge_run:
+        report["judge"] = judge_run
+    return report
 
 
 def ablation(split: str = "dev") -> dict:
@@ -119,8 +134,17 @@ def ablation(split: str = "dev") -> dict:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    backend = None
+    if "--judge" in args:
+        at = args.index("--judge")
+        if at + 1 >= len(args):
+            raise SystemExit("--judge needs a backend: claude or ollama:<model>")
+        from mcpscan import judge
+
+        backend = judge.backend_from(args[at + 1])
+        del args[at : at + 2]
     if args[:1] == ["ablation"]:
         result = ablation(*args[1:2])
     else:
-        result = run(*args[:2]) if args else run("dev")
+        result = run(*(args[:2] or ["dev"]), judge_backend=backend)
     print(json.dumps(result, indent=2, ensure_ascii=False))
