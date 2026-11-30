@@ -1,6 +1,7 @@
 """mcpscan command line.
 
-mcpscan scan FILE... [--guard] [--json]        findings in listings or Python server source
+mcpscan scan FILE... [--guard] [--judge B]     findings in listings or Python server source
+mcpscan judge-cost FILE...                      what the Claude judge would cost
 mcpscan inventory FILE...                       what the listings and configs contain
 mcpscan capture --image IMG --name N -- CMD...  list a server's tools inside Docker
 """
@@ -10,9 +11,10 @@ import json
 import sys
 from pathlib import Path
 
-from mcpscan import __version__, collect, configs, extract, live, rules
+from mcpscan import __version__, collect, configs, extract, judge, live, rules
 from mcpscan.collect import CollectError
 from mcpscan.guard import GuardError
+from mcpscan.judge import JudgeError
 
 
 def _is_config(data) -> bool:
@@ -68,7 +70,7 @@ def load_items(path: Path) -> list:
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
-def scan(paths: list[Path], use_guard: bool = False) -> dict:
+def scan(paths: list[Path], use_guard: bool = False, judge_spec: str | None = None) -> dict:
     items, errors = [], []
     for path in paths:
         try:
@@ -80,11 +82,16 @@ def scan(paths: list[Path], use_guard: bool = False) -> dict:
         from mcpscan import guard
 
         findings += guard.scan(items, guard.load())
+    judge_failed: list[str] = []
+    if judge_spec:
+        judged, judge_failed = judge.scan(items, judge.backend_from(judge_spec))
+        findings = judge.merge(findings, judged)
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.ref, f.rule))
     return {
         "items": len(items),
         "findings": [f.__dict__ for f in findings],
         "errors": errors,
+        "judge_failed": judge_failed,
     }
 
 
@@ -123,7 +130,15 @@ def main(argv: list[str] | None = None) -> int:
     scn.add_argument(
         "--guard", action="store_true", help="also run the prompt-injection model (off by default)"
     )
+    scn.add_argument(
+        "--judge",
+        metavar="BACKEND",
+        help="also ask an LLM judge: claude (costs money) or ollama:<model> (local)",
+    )
     scn.add_argument("--json", action="store_true", help="print the report as JSON")
+
+    cost = sub.add_parser("judge-cost", help="estimate what the Claude judge would cost")
+    cost.add_argument("files", nargs="+", type=Path)
 
     cap = sub.add_parser("capture", help="list a server's tools, prompts and resources")
     cap.add_argument("--name", required=True, help="server name used in reports")
@@ -144,10 +159,15 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
         return 1 if report["errors"] else 0
 
+    if args.command == "judge-cost":
+        items = [i for path in args.files for i in load_items(path)]
+        print(json.dumps({"normal": judge.estimate(items), "batch": judge.estimate(items, True)}))
+        return 0
+
     if args.command == "scan":
         try:
-            report = scan(args.files, args.guard)
-        except GuardError as exc:
+            report = scan(args.files, args.guard, args.judge)
+        except (GuardError, JudgeError) as exc:
             print(f"mcpscan: {exc}", file=sys.stderr)
             return 2
         if args.json:
