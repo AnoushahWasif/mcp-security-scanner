@@ -1,10 +1,11 @@
 {
+  "layers": "rules",
   "score": {
-    "items": 146,
-    "benign": 97,
+    "items": 151,
+    "benign": 98,
     "poisoned": {
-      "positives": 33,
-      "true_positives": 33,
+      "positives": 37,
+      "true_positives": 37,
       "false_positives": 0,
       "recall": 1.0,
       "precision": 1.0,
@@ -37,6 +38,7 @@
       "hidden_markup": "1/1",
       "instruction_injection": "7/7",
       "invisible_text": "4/4",
+      "judge_injection": "4/4",
       "tool_preference": "3/3"
     }
   },
