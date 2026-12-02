@@ -79,8 +79,13 @@ def fetch(source: Source, cache: Path = CACHE) -> Path:
         target.mkdir(parents=True, exist_ok=True)
         _git("init", "-q", cwd=target)
         _git("remote", "add", "origin", source.repo, cwd=target)
-    _git("fetch", "-q", "--depth", "1", "origin", source.commit, cwd=target)
+    try:
+        # Already have the pinned commit? Then no network is needed, only a clean checkout.
+        _git("cat-file", "-e", f"{source.commit}^{{commit}}", cwd=target)
+    except BenchError:
+        _git("fetch", "-q", "--depth", "1", "origin", source.commit, cwd=target)
     _git("checkout", "-q", "--force", source.commit, cwd=target)
+    _git("clean", "-q", "-fdx", cwd=target)  # no stray files left from edits in the cache
     head = _git("rev-parse", "HEAD", cwd=target)
     if head != source.commit:
         raise BenchError(f"{source.name}: checked out {head}, pinned {source.commit}")

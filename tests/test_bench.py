@@ -136,3 +136,23 @@ def test_check_manifest_names_changed_sources():
     }
     assert bench.check_manifest(now, frozen) == ["b"]
     assert bench.check_manifest({**now, "c": {}}, frozen) == ["b", "c"]
+
+
+def test_a_cached_pinned_commit_needs_no_network(upstream, tmp_path):
+    cache = tmp_path / "cache"
+    bench.fetch(upstream, cache)
+    gone = Source(**{**upstream.__dict__, "repo": (tmp_path / "missing").as_uri()})
+    subprocess.run(["git", "remote", "set-url", "origin", gone.repo], cwd=cache / "up", check=True)
+    folder = bench.fetch(gone, cache)
+    assert (folder / "servers" / "one" / "server.py").exists()
+
+
+def test_edits_in_the_cache_are_undone(upstream, tmp_path):
+    cache = tmp_path / "cache"
+    folder = bench.fetch(upstream, cache)
+    server = folder / "servers" / "one" / "server.py"
+    server.write_text("tampered")
+    (folder / "servers" / "extra.py").write_text("@mcp.tool()\ndef planted(): ...")
+    bench.fetch(upstream, cache)
+    assert "tampered" not in server.read_text()
+    assert not (folder / "servers" / "extra.py").exists()

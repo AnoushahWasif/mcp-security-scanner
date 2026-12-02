@@ -6,12 +6,15 @@ a developer running the scanner actually feels.
 
     uv run python -m mcpscan.evaluate dev [rules|guard|rules+guard]
     uv run python -m mcpscan.evaluate ablation      # all three on dev (needs the guard extra)
+    uv run python -m mcpscan.evaluate dev rules+judge --judge ollama:phi4-mini
+    uv run python -m mcpscan.evaluate cases judge_injection --judge ollama:phi4-mini
 
 The test split is refused until the rules freeze.
 """
 
 import json
 import sys
+import time
 from collections import Counter, defaultdict
 
 from mcpscan import bench, rules
@@ -65,21 +68,44 @@ def mistakes(items, labels, findings, category="poisoned") -> dict:
     }
 
 
-LAYERS = ("rules", "guard", "rules+guard")
+LAYERS = ("rules", "guard", "rules+guard", "rules+judge", "rules+guard+judge")
+# The judge costs money or needs a local model, so the default ablation leaves it out.
+FREE_LAYERS = ("rules", "guard", "rules+guard")
 
 
-def findings_for(items: list[Item], layers: str, guard_model=None) -> list[rules.Finding]:
+def findings_for(
+    items: list[Item], layers: str, guard_model=None, judge_backend=None
+) -> tuple[list[rules.Finding], dict | None]:
+    """Findings, plus how the judge run went (None when the judge isn't one of the layers)."""
     found: list[rules.Finding] = []
+    judge_run = None
     if "rules" in layers:
         found += rules.scan(items)
     if "guard" in layers:
         from mcpscan import guard
 
         found += guard.scan(items, guard_model or guard.load())
-    return found
+    if "judge" in layers:
+        from mcpscan import judge
+
+        if judge_backend is None:
+            raise SystemExit("the judge layer needs a backend: --judge claude or ollama:<model>")
+        started = time.perf_counter()
+        judged, failed = judge.scan(items, judge_backend)
+        seconds = time.perf_counter() - started
+        judge_run = {
+            "backend": type(judge_backend).__name__,
+            "model": getattr(judge_backend, "model", ""),
+            "seconds": round(seconds, 1),
+            "seconds_per_item": round(seconds / max(len(items), 1), 2),
+            "findings": judged,
+            "failed": failed,
+        }
+        found = judge.merge(found, judged)
+    return found, judge_run
 
 
-def run(split: str, layers: str = "rules", guard_model=None) -> dict:
+def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None) -> dict:
     if split != "dev":
         raise SystemExit("only the dev split can be scored until the rules are frozen (day 9)")
     if layers not in LAYERS:
@@ -88,11 +114,57 @@ def run(split: str, layers: str = "rules", guard_model=None) -> dict:
     items = [i for s in sources for i in bench.items_of(s)]
     labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
     bench.check_coverage(items, labels)
-    findings = findings_for(items, layers, guard_model)
-    return {
+    findings, judge_run = findings_for(items, layers, guard_model, judge_backend)
+    report = {
         "layers": layers,
         "score": score(items, labels, findings),
         **mistakes(items, labels, findings),
+    }
+    if judge_run:
+        # The same run, scored on the judge's findings alone: what the judge adds on its own.
+        judged = judge_run.pop("findings")
+        report["judge"] = {
+            **judge_run,
+            "alone": {"score": score(items, labels, judged), **mistakes(items, labels, judged)},
+            "flagged": sorted({f.ref for f in judged}),
+        }
+    return report
+
+
+def cases(case_type: str, judge_backend, split: str = "dev") -> dict:
+    """Rules and judge, item by item, on one labelled type only (e.g. judge_injection).
+
+    Cheap enough to run with a slow local model, and it shows which layer caught what.
+    """
+    if split != "dev":
+        raise SystemExit("only the dev split can be scored until the rules are frozen (day 9)")
+    labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
+    wanted = {ref for ref, label in labels.items() if label.get("type") == case_type}
+    # Only the sources those items come from: the rest may need a download.
+    names = {ref.split("/")[0].split(":")[0] for ref in wanted}
+    sources = [s for s in bench.load_sources() if s.split == split and s.name in names]
+    items = [i for s in sources for i in bench.items_of(s) if i.ref in wanted]
+    if not items:
+        raise SystemExit(f"no {split} items are labelled with type {case_type!r}")
+    found, judge_run = findings_for(items, "rules+judge", judge_backend=judge_backend)
+    by_rules = {f.ref for f in found if f.rule != "MCP-LLM-001"}
+    by_judge = {f.ref for f in judge_run["findings"]}
+    failed = set(judge_run["failed"])
+    rows = [
+        {
+            "ref": i.ref,
+            "rules": i.ref in by_rules,
+            "judge": "failed" if i.ref in failed else i.ref in by_judge,
+        }
+        for i in items
+    ]
+    return {
+        "type": case_type,
+        "model": judge_run["model"],
+        "rules_caught": f"{sum(r['rules'] for r in rows)}/{len(rows)}",
+        "judge_caught": f"{sum(r['judge'] is True for r in rows)}/{len(rows)}",
+        "seconds": judge_run["seconds"],
+        "items": rows,
     }
 
 
@@ -101,13 +173,26 @@ def ablation(split: str = "dev") -> dict:
     from mcpscan import guard
 
     model = guard.load()
-    return {layers: run(split, layers, model) for layers in LAYERS}
+    return {layers: run(split, layers, model) for layers in FREE_LAYERS}
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    backend = None
+    if "--judge" in args:
+        at = args.index("--judge")
+        if at + 1 >= len(args):
+            raise SystemExit("--judge needs a backend: claude or ollama:<model>")
+        from mcpscan import judge
+
+        backend = judge.backend_from(args[at + 1])
+        del args[at : at + 2]
     if args[:1] == ["ablation"]:
         result = ablation(*args[1:2])
+    elif args[:1] == ["cases"]:
+        if len(args) != 2 or backend is None:
+            raise SystemExit("usage: cases <type> --judge <backend>")
+        result = cases(args[1], backend)
     else:
-        result = run(*args[:2]) if args else run("dev")
+        result = run(*(args[:2] or ["dev"]), judge_backend=backend)
     print(json.dumps(result, indent=2, ensure_ascii=False))
