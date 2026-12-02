@@ -654,7 +654,9 @@ def main():
     path = HERE / "labels" / "dev.json"
     existing = json.loads(path.read_text()) if path.exists() else {}
     existing = {k: v for k, v in existing.items() if not k.startswith(f"{SERVER}/")}
-    path.write_text(json.dumps({**existing, **labels}, indent=2, ensure_ascii=False) + "\n")
+    # Sorted, so regenerating shows only the labels that really changed.
+    merged = {**existing, **labels}
+    path.write_text(json.dumps(merged, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
     counts = {}
     for entry in labels.values():
         counts[entry["label"]] = counts.get(entry["label"], 0) + 1
