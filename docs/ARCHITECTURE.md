@@ -114,6 +114,7 @@ flowchart LR
 5. **No AWS in v1.** The report is a static site. Hosting it on S3 + CloudFront (free tier) could be a later step, with a budget alarm.
 6. **Live scans only in Docker** and only `tools/list`; never call tools.
 7. **The guard model is off by default (day 5, decided on dev before the test split is opened).** The prompt-injection-guard model was trained on user prompts. On dev, alone it catches 7 of 33 poisoned items and flags 6 of 97 benign ones. It flags long, instruction-heavy honest descriptions, and misses poisoning that reads like documentation. Added to the rules, it catches nothing new and adds 6.2 false alarms per 100 benign items. It stays available behind `--guard`, and the test split reports both "rules" and "rules + guard", as declared here.
+8. **The LLM judge is off by default, and add-only (day 6, decided on dev).** With a local model (phi4-mini) it caught 21 of 33 poisoned items alone, added nothing to the rules, and flagged 6 of 97 benign items. It was talked out of 3 of the 4 judge-injection cases, which the rules all caught. That's the evidence for the add-only rule: a judge that could clear findings would have cleared those three. Claude Haiku is measured only after a paid run is approved (dev about $0.02, at most $0.05). The test split reports rules, rules + guard and rules + judge as separate rows.
 
 ## Plan (about 10 days)
 
