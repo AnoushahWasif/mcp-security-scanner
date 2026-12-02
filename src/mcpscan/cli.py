@@ -1,6 +1,8 @@
 """mcpscan command line.
 
 mcpscan scan FILE... [--guard] [--judge B]     findings in listings or Python server source
+mcpscan scan FILE... --lock mcp.lock            also fail on definitions changed since locked
+mcpscan lock FILE... [-o mcp.lock]              pin every definition's hash
 mcpscan judge-cost FILE...                      what the Claude judge would cost
 mcpscan inventory FILE...                       what the listings and configs contain
 mcpscan capture --image IMG --name N -- CMD...  list a server's tools inside Docker
@@ -11,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-from mcpscan import __version__, collect, configs, extract, judge, live, rules
+from mcpscan import __version__, collect, configs, extract, judge, live, lock, rules
 from mcpscan.collect import CollectError
 from mcpscan.guard import GuardError
 from mcpscan.judge import JudgeError
@@ -70,7 +72,18 @@ def load_items(path: Path) -> list:
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
-def scan(paths: list[Path], use_guard: bool = False, judge_spec: str | None = None) -> dict:
+def _fails(finding: dict) -> bool:
+    """Poisoning fails a run, and so does a changed or new definition. A removed one doesn't:
+    it can't put new text in front of the model."""
+    return finding["category"] == "poisoned" or finding["rule"] in {"MCP-LCK-001", "MCP-LCK-002"}
+
+
+def scan(
+    paths: list[Path],
+    use_guard: bool = False,
+    judge_spec: str | None = None,
+    lock_path: Path | None = None,
+) -> dict:
     items, errors = [], []
     for path in paths:
         try:
@@ -78,6 +91,11 @@ def scan(paths: list[Path], use_guard: bool = False, judge_spec: str | None = No
         except (CollectError, OSError) as exc:
             errors.append({"file": str(path), "error": str(exc)})
     findings = rules.scan(items)
+    if lock_path is not None:
+        try:
+            findings += lock.check(lock.load(lock_path), items)
+        except (CollectError, OSError) as exc:
+            errors.append({"file": str(lock_path), "error": str(exc)})
     if use_guard:
         from mcpscan import guard
 
@@ -136,6 +154,13 @@ def main(argv: list[str] | None = None) -> int:
         help="also ask an LLM judge: claude (costs money) or ollama:<model> (local)",
     )
     scn.add_argument("--json", action="store_true", help="print the report as JSON")
+    scn.add_argument(
+        "--lock", type=Path, metavar="MCP_LOCK", help="compare against a lock from `mcpscan lock`"
+    )
+
+    lck = sub.add_parser("lock", help="pin the hash of every tool, prompt and resource")
+    lck.add_argument("files", nargs="+", type=Path)
+    lck.add_argument("-o", "--output", type=Path, default=Path("mcp.lock"))
 
     cost = sub.add_parser("judge-cost", help="estimate what the Claude judge would cost")
     cost.add_argument("files", nargs="+", type=Path)
@@ -166,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "scan":
         try:
-            report = scan(args.files, args.guard, args.judge)
+            report = scan(args.files, args.guard, args.judge, args.lock)
         except (GuardError, JudgeError) as exc:
             print(f"mcpscan: {exc}", file=sys.stderr)
             return 2
@@ -176,7 +201,19 @@ def main(argv: list[str] | None = None) -> int:
             print_text(report)
         if report["errors"]:
             return 2
-        return 1 if any(f["category"] == "poisoned" for f in report["findings"]) else 0
+        return 1 if any(_fails(f) for f in report["findings"]) else 0
+
+    if args.command == "lock":
+        try:
+            items = [i for path in args.files for i in load_items(path)]
+            text = lock.dumps(lock.build(items))
+        except (CollectError, OSError) as exc:
+            # Never write a partial lock: it would pin whatever happened to parse.
+            print(f"mcpscan: {exc}", file=sys.stderr)
+            return 2
+        args.output.write_text(text, encoding="utf-8", newline="\n")
+        print(f"pinned {len(items)} items to {args.output}")
+        return 0
 
     command = [c for c in args.server_command if c != "--"] if args.server_command else []
     if args.no_sandbox == bool(args.image):

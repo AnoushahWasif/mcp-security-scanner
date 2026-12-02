@@ -30,6 +30,10 @@ uv sync --extra guard && uv run mcpscan scan github.json --guard   # add the mod
 uv run mcpscan judge-cost github.json                               # what the Claude judge would cost
 uv run mcpscan scan github.json --judge ollama:phi4-mini            # add an LLM judge (local here)
 
+# Rug pulls: pin every definition once, then fail CI when one changes
+uv run mcpscan lock github.json -o mcp.lock
+uv run mcpscan scan github.json --lock mcp.lock   # exit 1 on a changed or new definition
+
 # What a saved listing or a client config contains (secrets come out redacted)
 uv run mcpscan inventory ~/Library/Application\ Support/Claude/claude_desktop_config.json tools.json
 

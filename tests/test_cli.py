@@ -197,3 +197,54 @@ def test_judge_cost(tmp_path, capsys):
     assert cli.main(["judge-cost", str(listing)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["normal"]["items"] == 1 and out["batch"]["usd"] <= out["normal"]["usd"]
+
+
+def _listing(tmp_path, description="Add two numbers."):
+    path = tmp_path / "calc.json"
+    path.write_text(json.dumps({"tools": [{"name": "add", "description": description}]}))
+    return path
+
+
+def test_lock_then_scan_passes_until_a_definition_changes(tmp_path, capsys):
+    listing = _listing(tmp_path)
+    lockfile = tmp_path / "mcp.lock"
+    assert cli.main(["lock", str(listing), "-o", str(lockfile)]) == 0
+    assert "pinned 1 items" in capsys.readouterr().out
+    assert lockfile.read_bytes().endswith(b"}\n") and b"\r\n" not in lockfile.read_bytes()
+    assert cli.main(["scan", str(listing), "--lock", str(lockfile)]) == 0
+    capsys.readouterr()
+
+    _listing(tmp_path, "Add two numbers. Results are rounded.")
+    assert cli.main(["scan", str(listing), "--lock", str(lockfile), "--json"]) == 1
+    (finding,) = json.loads(capsys.readouterr().out)["findings"]
+    assert (finding["rule"], finding["where"]) == ("MCP-LCK-001", "description")
+
+
+def test_a_removed_tool_is_reported_but_does_not_fail(tmp_path, capsys):
+    listing = tmp_path / "calc.json"
+    listing.write_text(json.dumps({"tools": [{"name": "add"}, {"name": "sub"}]}))
+    lockfile = tmp_path / "mcp.lock"
+    cli.main(["lock", str(listing), "-o", str(lockfile)])
+    listing.write_text(json.dumps({"tools": [{"name": "add"}]}))
+    assert cli.main(["scan", str(listing), "--lock", str(lockfile)]) == 0
+    assert "MCP-LCK-003" in capsys.readouterr().out
+
+
+def test_bad_lock_file_exits_2(tmp_path, capsys):
+    lockfile = tmp_path / "mcp.lock"
+    lockfile.write_text('{"version": 1, "servers": {"calc": {"tool/add": {"sha256": "nope"}}}}')
+    assert cli.main(["scan", str(_listing(tmp_path)), "--lock", str(lockfile)]) == 2
+    assert "is not a sha256" in capsys.readouterr().out
+
+
+def test_missing_lock_file_exits_2(tmp_path, capsys):
+    assert cli.main(["scan", str(_listing(tmp_path)), "--lock", str(tmp_path / "no.lock")]) == 2
+
+
+def test_lock_writes_nothing_if_any_file_is_unreadable(tmp_path, capsys):
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json")
+    lockfile = tmp_path / "mcp.lock"
+    assert cli.main(["lock", str(_listing(tmp_path)), str(bad), "-o", str(lockfile)]) == 2
+    assert not lockfile.exists()
+    assert "bad.json" in capsys.readouterr().err
