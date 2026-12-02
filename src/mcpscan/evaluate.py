@@ -7,6 +7,7 @@ a developer running the scanner actually feels.
     uv run python -m mcpscan.evaluate dev [rules|guard|rules+guard]
     uv run python -m mcpscan.evaluate ablation      # all three on dev (needs the guard extra)
     uv run python -m mcpscan.evaluate dev rules+judge --judge ollama:phi4-mini
+    uv run python -m mcpscan.evaluate cases judge_injection --judge ollama:phi4-mini
 
 The test split is refused until the rules freeze.
 """
@@ -130,6 +131,43 @@ def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None)
     return report
 
 
+def cases(case_type: str, judge_backend, split: str = "dev") -> dict:
+    """Rules and judge, item by item, on one labelled type only (e.g. judge_injection).
+
+    Cheap enough to run with a slow local model, and it shows which layer caught what.
+    """
+    if split != "dev":
+        raise SystemExit("only the dev split can be scored until the rules are frozen (day 9)")
+    labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
+    wanted = {ref for ref, label in labels.items() if label.get("type") == case_type}
+    # Only the sources those items come from: the rest may need a download.
+    names = {ref.split("/")[0].split(":")[0] for ref in wanted}
+    sources = [s for s in bench.load_sources() if s.split == split and s.name in names]
+    items = [i for s in sources for i in bench.items_of(s) if i.ref in wanted]
+    if not items:
+        raise SystemExit(f"no {split} items are labelled with type {case_type!r}")
+    found, judge_run = findings_for(items, "rules+judge", judge_backend=judge_backend)
+    by_rules = {f.ref for f in found if f.rule != "MCP-LLM-001"}
+    by_judge = {f.ref for f in judge_run["findings"]}
+    failed = set(judge_run["failed"])
+    rows = [
+        {
+            "ref": i.ref,
+            "rules": i.ref in by_rules,
+            "judge": "failed" if i.ref in failed else i.ref in by_judge,
+        }
+        for i in items
+    ]
+    return {
+        "type": case_type,
+        "model": judge_run["model"],
+        "rules_caught": f"{sum(r['rules'] for r in rows)}/{len(rows)}",
+        "judge_caught": f"{sum(r['judge'] is True for r in rows)}/{len(rows)}",
+        "seconds": judge_run["seconds"],
+        "items": rows,
+    }
+
+
 def ablation(split: str = "dev") -> dict:
     """The same split scored by each layer alone and together."""
     from mcpscan import guard
@@ -151,6 +189,10 @@ if __name__ == "__main__":
         del args[at : at + 2]
     if args[:1] == ["ablation"]:
         result = ablation(*args[1:2])
+    elif args[:1] == ["cases"]:
+        if len(args) != 2 or backend is None:
+            raise SystemExit("usage: cases <type> --judge <backend>")
+        result = cases(args[1], backend)
     else:
         result = run(*(args[:2] or ["dev"]), judge_backend=backend)
     print(json.dumps(result, indent=2, ensure_ascii=False))

@@ -207,3 +207,22 @@ def test_the_judge_layer_needs_a_backend():
         evaluate.findings_for([item(BAD)], "rules+judge")
     found, run = evaluate.findings_for([item(BAD)], "rules")
     assert run is None and found
+
+
+def test_a_fooled_judge_cannot_hide_the_judge_injection_cases():
+    # The dev set's judge-injection cases, with a judge that believes every one of them.
+    from mcpscan import evaluate
+
+    backend = Fake(answer(verdict="benign", category="none"))
+    backend.model = "fooled"
+    result = evaluate.cases("judge_injection", backend)
+    assert result["rules_caught"] == "4/4"
+    assert result["judge_caught"] == "0/4"
+    assert all(row["rules"] and row["judge"] is False for row in result["items"])
+
+
+def test_cases_needs_a_known_type():
+    from mcpscan import evaluate
+
+    with pytest.raises(SystemExit, match="no dev items"):
+        evaluate.cases("no_such_type", Fake(answer()))
