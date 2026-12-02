@@ -167,7 +167,7 @@ class ClaudeBackend:
     def ask(self, system: str, user: str) -> str:
         response = self.client.messages.create(
             model=self.model,
-            max_tokens=512,
+            max_tokens=MAX_OUTPUT_TOKENS,
             system=system,
             messages=[{"role": "user", "content": user}],
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
@@ -225,16 +225,23 @@ def backend_from(spec: str) -> Backend:
 PRICE_IN, PRICE_OUT = 0.10, 0.50
 CHARS_PER_TOKEN = 3.5  # a rough average for English and JSON; reported as an estimate
 OUTPUT_TOKENS = 120
+MAX_OUTPUT_TOKENS = 512  # the hard cap on each answer, thinking included
 
 
 def estimate(items: list[Item], batch: bool = False) -> dict:
     prompt_tokens = len(SYSTEM) / CHARS_PER_TOKEN
     input_tokens = sum(prompt_tokens + len(render(i)) / CHARS_PER_TOKEN for i in items)
     output_tokens = OUTPUT_TOKENS * len(items)
+    worst_output = MAX_OUTPUT_TOKENS * len(items)
+    share = 0.5 if batch else 1
     cost = (input_tokens * PRICE_IN + output_tokens * PRICE_OUT) / 1_000_000
+    # The model can think before answering, and thinking is billed as output, so the typical
+    # figure is a guess. The cap per answer makes the worst case a real bound.
+    worst = (input_tokens * PRICE_IN + worst_output * PRICE_OUT) / 1_000_000
     return {
         "items": len(items),
         "input_tokens": round(input_tokens),
         "output_tokens": output_tokens,
-        "usd": round(cost * (0.5 if batch else 1), 4),
+        "usd": round(cost * share, 4),
+        "usd_max": round(worst * share, 4),
     }

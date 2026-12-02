@@ -181,6 +181,15 @@ def test_cost_estimate_scales_and_batch_halves():
     assert judge.estimate(items, batch=True)["usd"] == pytest.approx(ten["usd"] / 2, abs=1e-4)
 
 
+def test_cost_estimate_has_a_hard_ceiling():
+    items = [item(BAD, name=f"t{n}") for n in range(10)]
+    cost = judge.estimate(items)
+    assert cost["usd_max"] >= cost["usd"]
+    # The ceiling is the input plus every answer at its token cap.
+    floor = judge.MAX_OUTPUT_TOKENS * 10 * judge.PRICE_OUT / 1_000_000
+    assert cost["usd_max"] >= floor
+
+
 def test_the_evaluation_reports_how_the_judge_run_went():
     from mcpscan import evaluate
 
