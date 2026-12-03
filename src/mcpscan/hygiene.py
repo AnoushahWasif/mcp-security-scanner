@@ -59,6 +59,19 @@ def _program(command: str) -> str:
     return re.sub(r"\.(?:exe|cmd|bat|ps1)$", "", name)
 
 
+def _command(server: ServerConfig) -> tuple[str, list[str]]:
+    """The program that really runs, and its arguments. On Windows, npx is a .cmd shim, so
+    configs often start it as `cmd /c npx ...`."""
+    program, args = _program(server.command), list(server.args)
+    if program == "cmd" and len(args) >= 2 and args[0].lower() in {"/c", "/k"}:
+        rest = args[1:]
+        if len(rest) == 1:  # "/c", "npx -y server" as one string
+            rest = rest[0].split()
+        if rest:
+            program, args = _program(rest[0]), rest[1:]
+    return program, args
+
+
 def _finding(server, rule, severity, where, message, shown="") -> Finding:
     ref = f"{server.source}/config/{server.name}"
     return Finding(rule, CONFIG, severity, ref, where, message, evidence(shown))
@@ -119,7 +132,7 @@ def _docker_run(args: list[str]) -> tuple[str, list[str]]:
 
 
 def unpinned(server: ServerConfig) -> Iterator[Finding]:
-    program, args = _program(server.command), list(server.args)
+    program, args = _command(server)
     found = _runner_package(program, args)
     if found:
         ecosystem, spec = found
@@ -160,9 +173,10 @@ def _host_mount(spec: str) -> bool:
 
 
 def host_access(server: ServerConfig) -> Iterator[Finding]:
-    if _program(server.command) not in {"docker", "podman"}:
+    program, args = _command(server)
+    if program not in {"docker", "podman"}:
         return
-    _, flags = _docker_run(list(server.args))
+    _, flags = _docker_run(args)
     for flag in flags:
         name, _, value = flag.partition("=")
         if (
