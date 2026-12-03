@@ -1,0 +1,72 @@
+name: mcpscan
+description: Scan MCP tool listings, server source and client configs, and upload the findings to GitHub code scanning
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  files:
+    description: Listings, Python server source or client configs to scan, separated by spaces (globs allowed, no spaces inside a path)
+    required: true
+  lock:
+    description: An mcp.lock from `mcpscan lock`; a changed or new definition then fails the run
+    required: false
+    default: ""
+  sarif-file:
+    description: Where to write the SARIF file
+    required: false
+    default: mcpscan.sarif
+  upload:
+    description: Upload the SARIF to code scanning (needs `security-events: write`)
+    required: false
+    default: "true"
+  fail-on-findings:
+    description: Fail the step when the scan finds poisoning, a lock mismatch or a high config finding
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: 0 clean, 1 findings that fail a run, 2 a file or the lock couldn't be read
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      with:
+        enable-cache: "false"
+
+    - id: scan
+      shell: bash
+      # Inputs come in through env, never through ${{ }} inside the script: a file name or a
+      # lock path from a pull request must not be able to run shell code.
+      env:
+        FILES: ${{ inputs.files }}
+        LOCK: ${{ inputs.lock }}
+        SARIF: ${{ inputs.sarif-file }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -u
+        args=()
+        for path in $FILES; do args+=("$path"); done
+        if [ -n "$LOCK" ]; then args+=(--lock "$LOCK"); fi
+        # bash runs with -e here; keep the code instead of stopping before the upload.
+        code=0
+        uv tool run --from "$ACTION_PATH" mcpscan scan "${args[@]}" --sarif "$SARIF" || code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+
+    - if: inputs.upload == 'true' && hashFiles(inputs.sarif-file) != ''
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: mcpscan
+
+    # After the upload, so the alerts are there to explain the red build.
+    - if: steps.scan.outputs.exit-code == '2' || (inputs.fail-on-findings == 'true' && steps.scan.outputs.exit-code != '0')
+      shell: bash
+      env:
+        CODE: ${{ steps.scan.outputs.exit-code }}
+      run: |
+        echo "::error::mcpscan exited with $CODE"
+        exit "$CODE"
