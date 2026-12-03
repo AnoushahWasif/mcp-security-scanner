@@ -134,6 +134,23 @@ Claude Haiku hasn't been run: it costs money and needs approval first. `judge-co
 
 Only high findings fail the run. Configs aren't part of the scored benchmark (the test split labels tool definitions, not configs), but I tried the checks on the install snippets in the awslabs/mcp READMEs (pinned commit 8229626): 119 server configs in 121 snippets, and 118 of them run a package without an exact version, 99 of those with `@latest`. Seven snippets put AWS or InfluxDB credentials straight into `env` (placeholders in the docs, but the place where a user pastes the real key). The first run also called `EKS_AUTH_MODE=kubeconfig` and a plain `https://` endpoint secrets; the name and URL heuristics were tightened and those cases are now tests.
 
+## GitHub Action
+
+```yaml
+permissions:
+  contents: read
+  security-events: write   # for the SARIF upload
+
+steps:
+  - uses: actions/checkout@v7
+  - uses: AnoushahWasif/mcp-security-scanner@<commit sha>
+    with:
+      files: mcp/*.json .mcp.json
+      lock: mcp.lock          # optional: fail when a tool definition changes
+```
+
+It scans, uploads the findings to code scanning (each alert on the line that defines the tool or server), and only then fails the job, so the alerts are there to explain a red build. Inputs: `files`, `lock`, `sarif-file`, `upload`, `fail-on-findings`. Pull requests from forks and Dependabot get a read-only token, so set `upload` to false for them (see [.github/workflows/mcpscan.yml](.github/workflows/mcpscan.yml), which runs the action on this repo's six captured official servers: 2 notes, `fetch` and `get-env`, lock clean).
+
 ## Architecture
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

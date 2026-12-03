@@ -1,0 +1,28 @@
+name: mcpscan
+
+# This repo's own action, run on the captured official servers against their committed lock.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          files: bench/data/clean/*.json
+          lock: bench/data/clean/mcp.lock
+          # Fork and Dependabot pull requests get a read-only token; the scan still gates them.
+          upload: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
