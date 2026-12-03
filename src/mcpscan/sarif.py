@@ -18,6 +18,8 @@ SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/AnoushahWasif/mcp-security-scanner"
 LEVELS = {"high": "error", "medium": "warning", "low": "note"}
 MAX_READ_BYTES = 5 * 1024 * 1024
+# GitHub accepts up to 25,000 results per run and 10 MB gzipped; stay well inside both.
+MAX_RESULTS = 5000
 
 
 @lru_cache(maxsize=64)
@@ -107,7 +109,10 @@ def _result(f: dict, root: Path) -> dict:
 
 def build(report: dict, root: Path | None = None) -> dict:
     root = root or Path.cwd()
-    findings = report["findings"]
+    # The report is sorted by severity, so a cut drops the least severe. A hostile server with
+    # thousands of tools mustn't make the upload fail and hide everything.
+    findings = report["findings"][:MAX_RESULTS]
+    omitted = len(report["findings"]) - len(findings)
     _text.cache_clear()  # files may have changed since the last report
     return {
         "$schema": SCHEMA,
@@ -123,6 +128,7 @@ def build(report: dict, root: Path | None = None) -> dict:
                     }
                 },
                 "results": [_result(f, root) for f in findings],
+                "properties": {"omittedResults": omitted},
             }
         ],
     }
