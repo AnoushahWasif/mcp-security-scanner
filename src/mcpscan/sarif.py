@@ -6,6 +6,7 @@ or images into the alert page.
 """
 
 import contextlib
+import hashlib
 import json
 import re
 from functools import lru_cache
@@ -77,6 +78,13 @@ def _rules(findings: list[dict]) -> list[dict]:
     return [seen[r] for r in sorted(seen)]
 
 
+def _fingerprint(f: dict) -> str:
+    """Same rule, same item, same place: the same alert, even if the file's lines moved.
+    Evidence is left out so a reworded payload doesn't reopen as a new alert."""
+    key = "\0".join((f["rule"], f["ref"], f["where"]))
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
 def _result(f: dict, root: Path) -> dict:
     text = f"{f['message']} ({f['ref']}, {f['where']})"
     if f["evidence"]:
@@ -85,6 +93,7 @@ def _result(f: dict, root: Path) -> dict:
         "ruleId": f["rule"],
         "level": LEVELS[f["severity"]],
         "message": {"text": text},
+        "partialFingerprints": {"mcpscan/v1": _fingerprint(f)},
         "locations": [
             {
                 "physicalLocation": {
