@@ -248,3 +248,41 @@ def test_lock_writes_nothing_if_any_file_is_unreadable(tmp_path, capsys):
     assert cli.main(["lock", str(_listing(tmp_path)), str(bad), "-o", str(lockfile)]) == 2
     assert not lockfile.exists()
     assert "bad.json" in capsys.readouterr().err
+
+
+def test_scan_checks_configs_next_to_listings(tmp_path, capsys):
+    config = tmp_path / ".mcp.json"
+    config.write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "gh": {"command": "npx", "args": ["-y", "server-github"], "env": {"T": TOKEN}},
+                    "time": {"command": "uvx", "args": ["mcp-server-time==2025.1.1"]},
+                }
+            }
+        )
+    )
+    assert cli.main(["scan", str(_listing(tmp_path)), str(config), "--json"]) == 1
+    out = capsys.readouterr().out
+    report = json.loads(out)
+    assert report["items"] == 1 and report["configured_servers"] == 2
+    assert sorted((f["rule"], f["severity"]) for f in report["findings"]) == [
+        ("MCP-CFG-001", "high"),
+        ("MCP-CFG-002", "medium"),
+    ]
+    assert TOKEN not in out
+
+
+def test_medium_config_findings_alone_do_not_fail(tmp_path, capsys):
+    config = tmp_path / "claude_desktop_config.json"
+    config.write_text(json.dumps({"mcpServers": {"t": {"command": "uvx", "args": ["x"]}}}))
+    assert cli.main(["scan", str(config)]) == 0
+    out = capsys.readouterr().out
+    assert "MCP-CFG-002" in out and "0 items and 1 configured servers scanned" in out
+
+
+def test_broken_config_is_an_error_not_a_listing(tmp_path, capsys):
+    config = tmp_path / ".mcp.json"
+    config.write_text('{"mcpServers": {"x": {}}}')
+    assert cli.main(["scan", str(config)]) == 2
+    assert "neither a command nor a url" in capsys.readouterr().out
