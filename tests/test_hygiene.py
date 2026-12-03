@@ -245,3 +245,29 @@ def test_evidence_is_escaped():
 def test_ref_names_the_file_and_server():
     (finding,) = findings({"url": "http://mcp.example.com"}, ".mcp.json")
     assert finding.ref == ".mcp.json/config/s"
+
+
+@pytest.mark.parametrize(
+    ("server", "rule"),
+    [
+        (stdio("cmd", "/c", "npx", "-y", "some-server"), "MCP-CFG-002"),
+        (stdio("cmd.exe", "/C", "npx -y some-server@latest"), "MCP-CFG-002"),
+        (stdio("cmd", "/k", "uvx", "mcp-server-time"), "MCP-CFG-002"),
+        (stdio("cmd", "/c", "docker", "run", "-i", "--privileged", IMAGE), "MCP-CFG-004"),
+    ],
+)
+def test_runners_wrapped_in_cmd_are_checked(server, rule):
+    assert [f.rule for f in findings(server)] == [rule]
+
+
+@pytest.mark.parametrize(
+    "server",
+    [
+        stdio("cmd", "/c", "npx", "-y", "some-server@1.2.3"),
+        stdio("cmd", "/c"),
+        stdio("cmd", "/c", ""),
+        stdio("cmd", "/s", "npx", "-y", "some-server"),
+    ],
+)
+def test_pinned_or_odd_cmd_wrappers_pass(server):
+    assert findings(server) == []
