@@ -6,6 +6,9 @@ or images into the alert page.
 """
 
 import contextlib
+import json
+import re
+from functools import lru_cache
 from pathlib import Path
 
 from mcpscan import __version__
@@ -13,6 +16,41 @@ from mcpscan import __version__
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/AnoushahWasif/mcp-security-scanner"
 LEVELS = {"high": "error", "medium": "warning", "low": "note"}
+MAX_READ_BYTES = 5 * 1024 * 1024
+
+
+@lru_cache(maxsize=64)
+def _text(file: str) -> str:
+    try:
+        with open(file, "rb") as handle:
+            return handle.read(MAX_READ_BYTES).decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def _line(f: dict) -> int:
+    """The line that defines the finding's tool, prompt or server; 1 if it can't be found.
+
+    A best guess by text search: listings keep no positions once parsed, and line 1 is still
+    a valid location if the guess fails.
+    """
+    text = _text(f["file"])
+    parts = f["ref"].split("/", 2)
+    if not text or len(parts) < 3:
+        return 1
+    kind, name = parts[1], parts[2]
+    quoted = re.escape(json.dumps(name, ensure_ascii=False)[1:-1])
+    patterns = [
+        rf'"{re.escape(kind)}/{quoted}"',  # the entry in mcp.lock
+        rf'"(?:name|uri|uriTemplate)"\s*:\s*"{quoted}"',  # a listing
+        rf'"{quoted}"\s*:\s*\{{',  # a server in a config
+        rf"""\b(?:def\s+{re.escape(name)}\b|name\s*=\s*["']{re.escape(name)}["'])""",  # source
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if match:
+            return text.count("\n", 0, match.start()) + 1
+    return 1
 
 
 def _uri(file: str, root: Path) -> str:
@@ -51,7 +89,7 @@ def _result(f: dict, root: Path) -> dict:
             {
                 "physicalLocation": {
                     "artifactLocation": {"uri": _uri(f["file"], root)},
-                    "region": {"startLine": 1},
+                    "region": {"startLine": _line(f)},
                 }
             }
         ],
@@ -61,6 +99,7 @@ def _result(f: dict, root: Path) -> dict:
 def build(report: dict, root: Path | None = None) -> dict:
     root = root or Path.cwd()
     findings = report["findings"]
+    _text.cache_clear()  # files may have changed since the last report
     return {
         "$schema": SCHEMA,
         "version": "2.1.0",
