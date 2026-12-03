@@ -75,3 +75,52 @@ def test_markdown_in_a_description_stays_text(tmp_path):
     run = sarif.build(cli.scan([listing]), tmp_path)["runs"][0]
     assert run["results"]
     assert all(set(r["message"]) == {"text"} for r in run["results"])
+
+
+def line_of(path, ref, root):
+    (result,) = run_of(finding(file=str(path), ref=ref), root=root)["results"]
+    return result["locations"][0]["physicalLocation"]["region"]["startLine"]
+
+
+def test_line_of_a_tool_in_a_listing(tmp_path):
+    listing = tmp_path / "calc.json"
+    tools = [{"name": "sub", "description": 'calls "add" first'}, {"name": "add"}]
+    listing.write_text(json.dumps({"tools": tools}, indent=2))
+    lines = listing.read_text().splitlines()
+    expected = next(i for i, line in enumerate(lines, 1) if '"name": "add"' in line)
+    assert line_of(listing, "calc/tool/add", tmp_path) == expected
+
+
+def test_line_of_a_server_in_a_config(tmp_path):
+    config = tmp_path / ".mcp.json"
+    config.write_text(
+        '{\n  "mcpServers": {\n    "a": {"command": "x"},\n    "gh": {\n      "url": "http://x"\n    }\n  }\n}'
+    )
+    assert line_of(config, ".mcp.json/config/gh", tmp_path) == 4
+
+
+def test_line_of_a_removed_entry_in_the_lock(tmp_path):
+    lockfile = tmp_path / "mcp.lock"
+    lockfile.write_text('{\n  "servers": {\n    "calc": {\n      "tool/sub": {}\n    }\n  }\n}')
+    assert line_of(lockfile, "calc/tool/sub", tmp_path) == 4
+
+
+def test_line_of_a_tool_in_python_source(tmp_path):
+    source = tmp_path / "server.py"
+    source.write_text("import x\n\n\n@mcp.tool()\ndef add(a, b):\n    return a + b\n")
+    assert line_of(source, "server/tool/add", tmp_path) == 5
+
+
+def test_names_with_regex_or_json_specials_are_found(tmp_path):
+    listing = tmp_path / "r.json"
+    uri = 'file:///a+b/(c)?"d"'
+    listing.write_text(json.dumps({"resources": [{"uri": "x"}, {"uri": uri}]}, indent=2))
+    assert line_of(listing, f"r/resource/{uri}", tmp_path) > 1
+
+
+def test_missing_file_or_name_falls_back_to_line_1(tmp_path):
+    assert line_of(tmp_path / "gone.json", "calc/tool/add", tmp_path) == 1
+    other = tmp_path / "other.json"
+    other.write_text('{"tools": []}')
+    assert line_of(other, "calc/tool/add", tmp_path) == 1
+    assert line_of(other, "odd-ref", tmp_path) == 1
