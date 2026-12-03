@@ -142,3 +142,15 @@ def test_fingerprint_ignores_evidence_and_file_but_not_rule_ref_or_place():
 
 def test_fingerprint_fields_cannot_run_together():
     assert fingerprint(ref="a/b", where="c") != fingerprint(ref="a", where="b/c")
+
+
+def test_results_are_capped_keeping_the_first_and_counting_the_rest(monkeypatch):
+    monkeypatch.setattr(sarif, "MAX_RESULTS", 2)
+    run = run_of(finding(rule="A"), finding(rule="B"), finding(rule="C", severity="low"))
+    assert [r["ruleId"] for r in run["results"]] == ["A", "B"]
+    assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["A", "B"]
+    assert run["properties"]["omittedResults"] == 1
+
+
+def test_nothing_omitted_normally():
+    assert run_of(finding())["properties"]["omittedResults"] == 0
