@@ -27,6 +27,10 @@ TOKEN_SHAPES = re.compile(
 SECRET_WORDS = re.compile(
     r"token|secret|passw|api[-_]?key|apikey|auth|credential|private|(?:^|[_-])key(?:$|[_-])", re.I
 )
+# Names that only *might* hold a secret (EKS_AUTH_MODE, KB_INCLUSION_TAG_KEY). Their value has to
+# look like one too: a plain word such as `kubeconfig` isn't.
+STRONG_SECRET_WORDS = re.compile(r"token|secret|passw|api[-_]?key|apikey|credential|private", re.I)
+PLAIN_WORDS = re.compile(r"^[a-z]+(?:-[a-z]+)*$")
 SECRET_QUERY = re.compile(r"([?&](?:[^=&]*(?:token|key|secret|sig|auth)[^=&]*)=)[^&#]*", re.I)
 
 
@@ -42,8 +46,16 @@ def _entropy(value: str) -> float:
 def looks_secret(key: str, value: str) -> bool:
     """Every env/header value is redacted anyway; this decides which ones get *reported*, so
     LOG_LEVEL=debug isn't called a plain-text secret."""
-    if SECRET_WORDS.search(key) or TOKEN_SHAPES.search(value):
+    if TOKEN_SHAPES.search(value) or STRONG_SECRET_WORDS.search(key):
         return True
+    if "://" in value:
+        # An ordinary endpoint is long and random-looking enough for the entropy test; it's a
+        # secret only if it carries a password or a token.
+        found: list[str] = []
+        _redact_url(value, "", found)
+        return bool(found)
+    if SECRET_WORDS.search(key):
+        return not PLAIN_WORDS.match(value)
     return (
         len(value) >= 24
         and " " not in value
