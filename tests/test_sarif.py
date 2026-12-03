@@ -124,3 +124,21 @@ def test_missing_file_or_name_falls_back_to_line_1(tmp_path):
     other.write_text('{"tools": []}')
     assert line_of(other, "calc/tool/add", tmp_path) == 1
     assert line_of(other, "odd-ref", tmp_path) == 1
+
+
+def fingerprint(**changes):
+    (result,) = run_of(finding(**changes))["results"]
+    return result["partialFingerprints"]["mcpscan/v1"]
+
+
+def test_fingerprint_ignores_evidence_and_file_but_not_rule_ref_or_place():
+    base = fingerprint()
+    assert fingerprint(evidence="reworded payload") == base
+    assert fingerprint(file="moved/calc.json") == base
+    assert fingerprint(rule="MCP-OVR-001") != base
+    assert fingerprint(ref="calc/tool/sub") != base
+    assert fingerprint(where="inputSchema") != base
+
+
+def test_fingerprint_fields_cannot_run_together():
+    assert fingerprint(ref="a/b", where="c") != fingerprint(ref="a", where="b/c")
