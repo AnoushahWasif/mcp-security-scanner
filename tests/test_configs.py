@@ -139,3 +139,21 @@ def test_every_env_value_is_redacted_but_only_secrets_are_reported():
     [server] = configs.parse_config(text)
     assert all(v.startswith("<redacted") for v in server.env.values())
     assert set(server.secrets) == {"env.STRIPE_KEY", "env.DB_PASSWORD", "env.RANDOM_LOOKING"}
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "reported"),
+    [
+        ("EKS_AUTH_MODE", "kubeconfig", False),
+        ("KB_INCLUSION_TAG_KEY", "optional-tag-key-to-filter-kbs", False),
+        ("INFLUXDB_URL", "https://your-influxdb-endpoint:8086", False),
+        ("DATABASE_URL", "postgres://app:s3cretPass@db.internal:5432/app", True),
+        ("WEBHOOK", "https://hooks.example.com/x?token=abc123", True),
+        ("AUTH_HEADER", "Basic dXNlcjpwYXNz", True),
+        ("SIGNING_KEY", "k3y-2024", True),
+        ("INFLUXDB_TOKEN", "your-influxdb-token", True),
+        ("PASSWORD", "correcthorse", True),
+    ],
+)
+def test_names_that_only_might_hold_a_secret_need_a_secret_looking_value(key, value, reported):
+    assert configs.looks_secret(key, value) is reported
