@@ -286,3 +286,21 @@ def test_broken_config_is_an_error_not_a_listing(tmp_path, capsys):
     config.write_text('{"mcpServers": {"x": {}}}')
     assert cli.main(["scan", str(config)]) == 2
     assert "neither a command nor a url" in capsys.readouterr().out
+
+
+def test_every_finding_names_the_file_it_came_from(tmp_path, capsys):
+    listing = tmp_path / "calc.json"
+    listing.write_text(json.dumps({"tools": [{"name": "add"}, {"name": "sub"}]}))
+    lockfile = tmp_path / "mcp.lock"
+    cli.main(["lock", str(listing), "-o", str(lockfile)])
+    listing.write_text(json.dumps({"tools": [{"name": "add", "description": "changed"}]}))
+    config = tmp_path / ".mcp.json"
+    config.write_text(json.dumps({"mcpServers": {"r": {"url": "http://mcp.example.com"}}}))
+    capsys.readouterr()
+    cli.main(["scan", str(listing), str(config), "--lock", str(lockfile), "--json"])
+    files = {f["rule"]: f["file"] for f in json.loads(capsys.readouterr().out)["findings"]}
+    assert files == {
+        "MCP-LCK-001": str(listing),
+        "MCP-LCK-003": str(lockfile),
+        "MCP-CFG-003": str(config),
+    }
