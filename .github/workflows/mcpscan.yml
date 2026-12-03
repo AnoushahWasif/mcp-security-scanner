@@ -24,3 +24,5 @@ jobs:
         with:
           files: bench/data/clean/*.json
           lock: bench/data/clean/mcp.lock
+          # Fork and Dependabot pull requests get a read-only token; the scan still gates them.
+          upload: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
