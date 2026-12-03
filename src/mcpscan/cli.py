@@ -93,12 +93,17 @@ def scan(
     lock_path: Path | None = None,
 ) -> dict:
     items, servers, errors = [], [], []
+    origin: dict[str, str] = {}  # finding ref -> the file it came from, for SARIF locations
     for path in paths:
         try:
             if is_config_file(path):
-                servers.extend(configs.load_config(path))
+                loaded = configs.load_config(path)
+                servers.extend(loaded)
+                origin.update({f"{s.source}/config/{s.name}": str(path) for s in loaded})
             else:
-                items.extend(load_items(path))
+                loaded = load_items(path)
+                items.extend(loaded)
+                origin.update({i.ref: str(path) for i in loaded})
         except (CollectError, OSError) as exc:
             errors.append({"file": str(path), "error": str(exc)})
     findings = rules.scan(items) + hygiene.check(servers)
@@ -119,7 +124,8 @@ def scan(
     return {
         "items": len(items),
         "configured_servers": len(servers),
-        "findings": [f.__dict__ for f in findings],
+        # A removed item has no file left to point at, so it points at the lock.
+        "findings": [{**f.__dict__, "file": origin.get(f.ref, str(lock_path))} for f in findings],
         "errors": errors,
         "judge_failed": judge_failed,
     }
