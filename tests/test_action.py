@@ -50,3 +50,22 @@ def test_run_blocks_parser_sees_the_scan_script():
     (scan, fail) = run_blocks(ACTION)
     assert "mcpscan scan" in scan and "|| code=$?" in scan
     assert 'exit "$CODE"' in fail
+
+
+def test_action_and_workflows_are_valid_yaml():
+    # The first real run failed on `security-events: write` inside an unquoted description.
+    import yaml
+
+    for path in [ACTION, *WORKFLOWS.glob("*.yml")]:
+        assert isinstance(yaml.safe_load(path.read_text(encoding="utf-8")), dict), path.name
+
+
+def test_every_input_the_action_uses_is_declared_with_a_description():
+    import yaml
+
+    action = yaml.safe_load(ACTION.read_text(encoding="utf-8"))
+    assert action["runs"]["using"] == "composite"
+    declared = action["inputs"]
+    assert all(isinstance(spec.get("description"), str) for spec in declared.values())
+    used = set(re.findall(r"inputs\.([a-z-]+)", ACTION.read_text(encoding="utf-8")))
+    assert used <= set(declared)
