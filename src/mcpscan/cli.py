@@ -1,6 +1,6 @@
 """mcpscan command line.
 
-mcpscan scan FILE... [--guard] [--judge B]     findings in listings or Python server source
+mcpscan scan FILE... [--guard] [--judge B]     findings in listings, server source or configs
 mcpscan scan FILE... --lock mcp.lock            also fail on definitions changed since locked
 mcpscan lock FILE... [-o mcp.lock]              pin every definition's hash
 mcpscan judge-cost FILE...                      what the Claude judge would cost
@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-from mcpscan import __version__, collect, configs, extract, judge, live, lock, rules
+from mcpscan import __version__, collect, configs, extract, hygiene, judge, live, lock, rules
 from mcpscan.collect import CollectError
 from mcpscan.guard import GuardError
 from mcpscan.judge import JudgeError
@@ -23,16 +23,21 @@ def _is_config(data) -> bool:
     return isinstance(data, dict) and ("mcpServers" in data or "servers" in data)
 
 
+def is_config_file(path: Path) -> bool:
+    if path.suffix == ".py":
+        return False
+    text = path.read_bytes()[: collect.MAX_FILE_BYTES + 1].decode("utf-8-sig", "replace")
+    try:
+        return _is_config(json.loads(configs.strip_jsonc(text)))
+    except (json.JSONDecodeError, CollectError, RecursionError):
+        return path.name.endswith("mcp.json")  # let the config parser explain the error
+
+
 def inventory(paths: list[Path]) -> dict:
     report: dict = {"listings": [], "configs": [], "errors": []}
     for path in paths:
         try:
-            text = path.read_bytes()[: collect.MAX_FILE_BYTES + 1].decode("utf-8-sig", "replace")
-            try:
-                is_config = _is_config(json.loads(configs.strip_jsonc(text)))
-            except (json.JSONDecodeError, CollectError, RecursionError):
-                is_config = path.name.endswith("mcp.json")  # let the parser explain the error
-            if is_config:
+            if is_config_file(path):
                 for server in configs.load_config(path):
                     report["configs"].append(
                         {
@@ -63,7 +68,7 @@ def inventory(paths: list[Path]) -> dict:
 
 
 def load_items(path: Path) -> list:
-    """A listing (JSON) or Python server source; configs have no tool text to scan."""
+    """A listing (JSON) or Python server source."""
     if path.suffix == ".py":
         return collect.parse_listing(extract.extract_file(path), server=path.parent.name)
     return collect.load_listing(path)
@@ -74,7 +79,10 @@ SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 def _fails(finding: dict) -> bool:
     """Poisoning fails a run, and so does a changed or new definition. A removed one doesn't:
-    it can't put new text in front of the model."""
+    it can't put new text in front of the model. In configs, only high findings fail: an
+    unpinned package is worth a warning, a token in a committed file is worth a red build."""
+    if finding["category"] == "config":
+        return finding["severity"] == "high"
     return finding["category"] == "poisoned" or finding["rule"] in {"MCP-LCK-001", "MCP-LCK-002"}
 
 
@@ -84,13 +92,16 @@ def scan(
     judge_spec: str | None = None,
     lock_path: Path | None = None,
 ) -> dict:
-    items, errors = [], []
+    items, servers, errors = [], [], []
     for path in paths:
         try:
-            items.extend(load_items(path))
+            if is_config_file(path):
+                servers.extend(configs.load_config(path))
+            else:
+                items.extend(load_items(path))
         except (CollectError, OSError) as exc:
             errors.append({"file": str(path), "error": str(exc)})
-    findings = rules.scan(items)
+    findings = rules.scan(items) + hygiene.check(servers)
     if lock_path is not None:
         try:
             findings += lock.check(lock.load(lock_path), items)
@@ -107,6 +118,7 @@ def scan(
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.ref, f.rule))
     return {
         "items": len(items),
+        "configured_servers": len(servers),
         "findings": [f.__dict__ for f in findings],
         "errors": errors,
         "judge_failed": judge_failed,
@@ -116,14 +128,14 @@ def scan(
 def print_text(report: dict) -> None:
     for f in report["findings"]:
         print(f"{f['severity'].upper():6} {f['rule']}  {f['ref']}  [{f['where']}]")
-        print(f"       {f['message']}: {f['evidence']}")
+        print(f"       {f['message']}" + (f": {f['evidence']}" if f["evidence"] else ""))
     for e in report["errors"]:
         print(f"ERROR  {e['file']}: {e['error']}")
     counts = {}
     for f in report["findings"]:
         counts[f["category"]] = counts.get(f["category"], 0) + 1
     print(
-        f"{report['items']} items scanned; "
+        f"{report['items']} items and {report['configured_servers']} configured servers scanned; "
         + (", ".join(f"{n} {c}" for c, n in counts.items()) or "no findings")
     )
 
@@ -143,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     inv = sub.add_parser("inventory", help="list what saved listings and client configs contain")
     inv.add_argument("files", nargs="+", type=Path)
 
-    scn = sub.add_parser("scan", help="scan listings or Python server source for problems")
+    scn = sub.add_parser("scan", help="scan listings, Python server source or client configs")
     scn.add_argument("files", nargs="+", type=Path)
     scn.add_argument(
         "--guard", action="store_true", help="also run the prompt-injection model (off by default)"
