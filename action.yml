@@ -17,7 +17,7 @@ inputs:
     required: false
     default: mcpscan.sarif
   upload:
-    description: Upload the SARIF to code scanning (needs `security-events: write`)
+    description: "Upload the SARIF to code scanning (needs `security-events: write`)"
     required: false
     default: "true"
   fail-on-findings:
