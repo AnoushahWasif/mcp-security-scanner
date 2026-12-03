@@ -2,6 +2,7 @@
 
 mcpscan scan FILE... [--guard] [--judge B]     findings in listings, server source or configs
 mcpscan scan FILE... --lock mcp.lock            also fail on definitions changed since locked
+mcpscan scan FILE... --sarif out.sarif          also write SARIF for GitHub code scanning
 mcpscan lock FILE... [-o mcp.lock]              pin every definition's hash
 mcpscan judge-cost FILE...                      what the Claude judge would cost
 mcpscan inventory FILE...                       what the listings and configs contain
@@ -13,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from mcpscan import __version__, collect, configs, extract, hygiene, judge, live, lock, rules
+from mcpscan import __version__, collect, configs, extract, hygiene, judge, live, lock, rules, sarif
 from mcpscan.collect import CollectError
 from mcpscan.guard import GuardError
 from mcpscan.judge import JudgeError
@@ -175,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     scn.add_argument(
         "--lock", type=Path, metavar="MCP_LOCK", help="compare against a lock from `mcpscan lock`"
     )
+    scn.add_argument("--sarif", type=Path, metavar="FILE", help="also write SARIF 2.1.0 here")
 
     lck = sub.add_parser("lock", help="pin the hash of every tool, prompt and resource")
     lck.add_argument("files", nargs="+", type=Path)
@@ -217,6 +219,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(report, indent=2, ensure_ascii=True))
         else:
             print_text(report)
+        if args.sarif:
+            # Written even when the run fails: the alerts are what explain a red build.
+            document = sarif.build(report)
+            args.sarif.write_text(json.dumps(document, indent=2), encoding="utf-8", newline="\n")
         if report["errors"]:
             return 2
         return 1 if any(_fails(f) for f in report["findings"]) else 0
