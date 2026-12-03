@@ -37,6 +37,9 @@ uv run mcpscan scan github.json --lock mcp.lock   # exit 1 on a changed or new d
 # Client configs: secrets, unpinned packages, containers with host access, plain http
 uv run mcpscan scan .mcp.json claude_desktop_config.json
 
+# SARIF for GitHub code scanning: one alert per finding, on the line that defines the tool
+uv run mcpscan scan github.json .mcp.json --sarif mcpscan.sarif
+
 # What a saved listing or a client config contains (secrets come out redacted)
 uv run mcpscan inventory ~/Library/Application\ Support/Claude/claude_desktop_config.json tools.json
 
