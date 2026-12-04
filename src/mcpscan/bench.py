@@ -144,9 +144,38 @@ def check_manifest(manifest: dict, expected: dict) -> list[str]:
     return problems
 
 
+# What decides what the rules find: change any of these and the test score no longer measures
+# the rules that were frozen before the test split was labelled.
+RULES_FILES = ("src/mcpscan/rules.py", "src/mcpscan/collect.py", "src/mcpscan/extract.py")
+RULES_FREEZE = BENCH / "rules-freeze.json"
+
+
+def rules_fingerprint(root: Path = ROOT) -> dict[str, str]:
+    """SHA-256 per file, with CRLF read as LF so a Windows checkout matches CI."""
+    return {
+        name: hashlib.sha256((root / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        for name in RULES_FILES
+    }
+
+
+def rules_changed_since_freeze(path: Path = RULES_FREEZE, root: Path = ROOT) -> list[str]:
+    """Files that differ from the freeze; every file if there's no freeze yet."""
+    if not path.exists():
+        return list(RULES_FILES)
+    frozen = json.loads(path.read_text(encoding="utf-8")).get("files", {})
+    now = rules_fingerprint(root)
+    return [name for name in RULES_FILES if frozen.get(name) != now[name]]
+
+
 def main(argv: list[str] | None = None) -> int:
 
     args = sys.argv[1:] if argv is None else argv
+    if args == ["freeze-rules"]:
+        RULES_FREEZE.write_text(
+            json.dumps({"files": rules_fingerprint()}, indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"froze {len(RULES_FILES)} files in {RULES_FREEZE.name}")
+        return 0
     path = BENCH / "manifest.json"
     manifest = build_manifest(load_sources())
     if args == ["freeze"]:
