@@ -48,6 +48,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 "tests/test_judge.py" = ["E501"]
 "tests/test_sarif.py" = ["E501"]
 "tests/test_compare.py" = ["E501"]
+"tests/test_site.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

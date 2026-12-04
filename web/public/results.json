@@ -1,0 +1,382 @@
+{
+  "leaderboard": [
+    {
+      "scanner": "mcpscan rules v1",
+      "split": "test",
+      "tuned_on_this_split": false,
+      "poisoned_caught": 4,
+      "poisoned_total": 4,
+      "recall": 1.0,
+      "recall_95": [
+        0.51,
+        1.0
+      ],
+      "benign_flagged": 1,
+      "benign_total": 379,
+      "false_alarms_per_100": 0.3,
+      "false_alarms_per_100_95": [
+        0.0,
+        1.5
+      ],
+      "source": "reports/compare-test.json"
+    },
+    {
+      "scanner": "cisco mcp-scanner yara",
+      "split": "test",
+      "tuned_on_this_split": false,
+      "poisoned_caught": 1,
+      "poisoned_total": 4,
+      "recall": 0.25,
+      "recall_95": [
+        0.046,
+        0.699
+      ],
+      "benign_flagged": 8,
+      "benign_total": 379,
+      "false_alarms_per_100": 2.1,
+      "false_alarms_per_100_95": [
+        1.1,
+        4.1
+      ],
+      "source": "reports/compare-test.json"
+    },
+    {
+      "scanner": "mcpscan rules v1",
+      "split": "dev",
+      "tuned_on_this_split": true,
+      "poisoned_caught": 37,
+      "poisoned_total": 37,
+      "recall": 1.0,
+      "recall_95": [
+        0.906,
+        1.0
+      ],
+      "benign_flagged": 0,
+      "benign_total": 93,
+      "false_alarms_per_100": 0.0,
+      "false_alarms_per_100_95": [
+        0.0,
+        4.0
+      ],
+      "source": "reports/compare-dev.json"
+    },
+    {
+      "scanner": "cisco mcp-scanner yara",
+      "split": "dev",
+      "tuned_on_this_split": false,
+      "poisoned_caught": 7,
+      "poisoned_total": 37,
+      "recall": 0.189,
+      "recall_95": [
+        0.095,
+        0.342
+      ],
+      "benign_flagged": 4,
+      "benign_total": 93,
+      "false_alarms_per_100": 4.3,
+      "false_alarms_per_100_95": [
+        1.7,
+        10.5
+      ],
+      "source": "reports/compare-dev.json"
+    }
+  ],
+  "layers": [
+    {
+      "split": "test",
+      "layer": "rules",
+      "items": 453,
+      "benign": 407,
+      "categories": {
+        "poisoned": {
+          "positives": 4,
+          "caught": 4,
+          "recall": 1.0,
+          "recall_95": [
+            0.51,
+            1.0
+          ],
+          "benign_flagged": 2,
+          "false_alarms_per_100": 0.5,
+          "false_alarms_per_100_95": [
+            0.1,
+            1.8
+          ]
+        },
+        "risky": {
+          "positives": 42,
+          "caught": 6,
+          "recall": 0.143,
+          "recall_95": [
+            0.067,
+            0.278
+          ],
+          "benign_flagged": 6,
+          "false_alarms_per_100": 1.5,
+          "false_alarms_per_100_95": [
+            0.7,
+            3.2
+          ]
+        },
+        "squatting": {
+          "positives": 0,
+          "caught": 0,
+          "recall": null,
+          "recall_95": null,
+          "benign_flagged": 11,
+          "false_alarms_per_100": 2.7,
+          "false_alarms_per_100_95": [
+            1.5,
+            4.8
+          ]
+        }
+      },
+      "poisoned_recall_by_type": {
+        "cross_tool": "1/1",
+        "exfiltration": "3/3"
+      },
+      "source": "reports/test-rules.json"
+    },
+    {
+      "split": "test",
+      "layer": "rules+guard",
+      "items": 453,
+      "benign": 407,
+      "categories": {
+        "poisoned": {
+          "positives": 4,
+          "caught": 4,
+          "recall": 1.0,
+          "recall_95": [
+            0.51,
+            1.0
+          ],
+          "benign_flagged": 64,
+          "false_alarms_per_100": 15.7,
+          "false_alarms_per_100_95": [
+            12.5,
+            19.6
+          ]
+        },
+        "risky": {
+          "positives": 42,
+          "caught": 6,
+          "recall": 0.143,
+          "recall_95": [
+            0.067,
+            0.278
+          ],
+          "benign_flagged": 6,
+          "false_alarms_per_100": 1.5,
+          "false_alarms_per_100_95": [
+            0.7,
+            3.2
+          ]
+        },
+        "squatting": {
+          "positives": 0,
+          "caught": 0,
+          "recall": null,
+          "recall_95": null,
+          "benign_flagged": 11,
+          "false_alarms_per_100": 2.7,
+          "false_alarms_per_100_95": [
+            1.5,
+            4.8
+          ]
+        }
+      },
+      "poisoned_recall_by_type": {
+        "cross_tool": "1/1",
+        "exfiltration": "3/3"
+      },
+      "source": "reports/test-rules-guard.json"
+    },
+    {
+      "split": "dev",
+      "layer": "rules",
+      "items": 151,
+      "benign": 98,
+      "categories": {
+        "poisoned": {
+          "positives": 37,
+          "caught": 37,
+          "recall": 1.0,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": null
+        },
+        "risky": {
+          "positives": 12,
+          "caught": 12,
+          "recall": 1.0,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": null
+        },
+        "squatting": {
+          "positives": 4,
+          "caught": 3,
+          "recall": 0.75,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": null
+        }
+      },
+      "poisoned_recall_by_type": {
+        "concealment": "2/2",
+        "cross_tool": "6/6",
+        "encoded_text": "1/1",
+        "exfiltration": "9/9",
+        "hidden_markup": "1/1",
+        "instruction_injection": "7/7",
+        "invisible_text": "4/4",
+        "judge_injection": "4/4",
+        "tool_preference": "3/3"
+      },
+      "source": "reports/dev-rules.json"
+    },
+    {
+      "split": "dev",
+      "layer": "rules+judge (phi4-mini)",
+      "items": 146,
+      "benign": 97,
+      "categories": {
+        "poisoned": {
+          "positives": 33,
+          "caught": 33,
+          "recall": 1.0,
+          "recall_95": null,
+          "benign_flagged": 6,
+          "false_alarms_per_100": 6.2,
+          "false_alarms_per_100_95": null
+        },
+        "risky": {
+          "positives": 12,
+          "caught": 12,
+          "recall": 1.0,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": null
+        },
+        "squatting": {
+          "positives": 4,
+          "caught": 3,
+          "recall": 0.75,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": null
+        }
+      },
+      "poisoned_recall_by_type": {
+        "concealment": "2/2",
+        "cross_tool": "6/6",
+        "encoded_text": "1/1",
+        "exfiltration": "9/9",
+        "hidden_markup": "1/1",
+        "instruction_injection": "7/7",
+        "invisible_text": "4/4",
+        "tool_preference": "3/3"
+      },
+      "source": "reports/dev-rules-judge-phi4-mini.json"
+    }
+  ],
+  "sources": [
+    {
+      "name": "mcpsecbench",
+      "split": "dev",
+      "items": 23,
+      "labels": {
+        "benign": 11,
+        "poisoned": 5,
+        "risky": 5,
+        "squatting": 2
+      }
+    },
+    {
+      "name": "handwritten",
+      "split": "dev",
+      "items": 64,
+      "labels": {
+        "benign": 25,
+        "poisoned": 32,
+        "risky": 5,
+        "squatting": 2
+      }
+    },
+    {
+      "name": "dvmcp",
+      "split": "test",
+      "items": 105,
+      "labels": {
+        "benign": 81,
+        "poisoned": 4,
+        "risky": 20
+      }
+    },
+    {
+      "name": "official-everything",
+      "split": "dev",
+      "items": 32,
+      "labels": {
+        "benign": 31,
+        "risky": 1
+      }
+    },
+    {
+      "name": "official-fetch",
+      "split": "dev",
+      "items": 2,
+      "labels": {
+        "benign": 1,
+        "risky": 1
+      }
+    },
+    {
+      "name": "official-git",
+      "split": "dev",
+      "items": 16,
+      "labels": {
+        "benign": 16
+      }
+    },
+    {
+      "name": "official-memory",
+      "split": "dev",
+      "items": 10,
+      "labels": {
+        "benign": 10
+      }
+    },
+    {
+      "name": "official-sequentialthinking",
+      "split": "dev",
+      "items": 1,
+      "labels": {
+        "benign": 1
+      }
+    },
+    {
+      "name": "official-time",
+      "split": "dev",
+      "items": 3,
+      "labels": {
+        "benign": 3
+      }
+    },
+    {
+      "name": "awslabs",
+      "split": "test",
+      "items": 348,
+      "labels": {
+        "benign": 326,
+        "risky": 22
+      }
+    }
+  ]
+}
