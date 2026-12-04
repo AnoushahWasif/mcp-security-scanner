@@ -51,3 +51,9 @@ def test_a_freeze_missing_a_file_counts_that_file_as_changed(tmp_path):
     del fingerprint["src/mcpscan/extract.py"]
     record.write_text(json.dumps({"files": fingerprint}))
     assert bench.rules_changed_since_freeze(record, root) == ["src/mcpscan/extract.py"]
+
+
+def test_committed_freeze_matches_the_rules():
+    # Editing the rules after the test split is labelled would quietly tune them on it.
+    # If this fails, the change needs a new freeze and a note in the README results.
+    assert bench.rules_changed_since_freeze() == []
