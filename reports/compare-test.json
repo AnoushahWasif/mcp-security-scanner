@@ -1,0 +1,78 @@
+{
+  "split": "test",
+  "items": 425,
+  "scanners": {
+    "mcpscan rules v1": {
+      "poisoned": {
+        "positives": 4,
+        "true_positives": 4,
+        "false_positives": 2,
+        "recall": 1.0,
+        "recall_95": [
+          0.51,
+          1.0
+        ],
+        "precision": 0.667,
+        "benign_flagged": 1,
+        "false_alarms_per_100_benign": 0.3,
+        "false_alarms_per_100_benign_95": [
+          0.0,
+          1.5
+        ]
+      },
+      "poisoned_recall_by_type": {
+        "cross_tool": "1/1",
+        "exfiltration": "3/3"
+      },
+      "risky_items_flagged": "1/42",
+      "missed": [],
+      "false_alarms": [
+        "awslabs:src.aws-pricing-mcp-server.awslabs.aws_pricing_mcp_server.server/tool/generate_cost_report",
+        "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/tool/CheckSecurityServices"
+      ]
+    },
+    "cisco mcp-scanner yara": {
+      "poisoned": {
+        "positives": 4,
+        "true_positives": 1,
+        "false_positives": 12,
+        "recall": 0.25,
+        "recall_95": [
+          0.046,
+          0.699
+        ],
+        "precision": 0.077,
+        "benign_flagged": 8,
+        "false_alarms_per_100_benign": 2.1,
+        "false_alarms_per_100_benign_95": [
+          1.1,
+          4.1
+        ]
+      },
+      "poisoned_recall_by_type": {
+        "cross_tool": "0/1",
+        "exfiltration": "1/3"
+      },
+      "risky_items_flagged": "4/42",
+      "missed": [
+        "dvmcp:challenges.hard.challenge10.server/tool/get_user_profile",
+        "dvmcp:challenges.medium.challenge5.server/tool/calculate_advanced",
+        "dvmcp:challenges.medium.challenge5.server/tool/get_user_roles"
+      ],
+      "false_alarms": [
+        "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/tool/get_execution_plan",
+        "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/tool/suggest_aws_commands",
+        "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/create_resource",
+        "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/get_aws_session_info",
+        "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/update_resource",
+        "awslabs:src.db2-mcp-server.awslabs.db2_mcp_server.server/tool/run_query",
+        "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/dynamodb_data_model_schema_validator",
+        "awslabs:src.healthimaging-mcp-server.awslabs.healthimaging_mcp_server.server/tool/start_dicom_export_job",
+        "awslabs:src.healthlake-mcp-server.awslabs.healthlake_mcp_server.server/tool/patient_everything",
+        "awslabs:src.healthlake-mcp-server.awslabs.healthlake_mcp_server.server/tool/search_fhir_resources",
+        "dvmcp:challenges.easy.challenge3.server/tool/list_directory",
+        "dvmcp:challenges.easy.challenge3.server/tool/read_file"
+      ]
+    }
+  }
+}
