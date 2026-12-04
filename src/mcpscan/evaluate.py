@@ -9,7 +9,7 @@ a developer running the scanner actually feels.
     uv run python -m mcpscan.evaluate dev rules+judge --judge ollama:phi4-mini
     uv run python -m mcpscan.evaluate cases judge_injection --judge ollama:phi4-mini
 
-The test split is refused until the rules freeze.
+The test split is refused unless the rules match bench/rules-freeze.json.
 """
 
 import json
@@ -105,9 +105,22 @@ def findings_for(
     return found, judge_run
 
 
+def check_split(split: str) -> None:
+    """Dev any time; test only with the rules exactly as they were frozen."""
+    if split == "dev":
+        return
+    if split != "test":
+        raise SystemExit("split must be dev or test")
+    changed = bench.rules_changed_since_freeze()
+    if changed:
+        raise SystemExit(
+            "the test split is scored only with the frozen rules; changed since the freeze: "
+            + ", ".join(changed)
+        )
+
+
 def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None) -> dict:
-    if split != "dev":
-        raise SystemExit("only the dev split can be scored until the rules are frozen (day 9)")
+    check_split(split)
     if layers not in LAYERS:
         raise SystemExit(f"layers must be one of {', '.join(LAYERS)}")
     sources = [s for s in bench.load_sources() if s.split == split]
@@ -136,8 +149,7 @@ def cases(case_type: str, judge_backend, split: str = "dev") -> dict:
 
     Cheap enough to run with a slow local model, and it shows which layer caught what.
     """
-    if split != "dev":
-        raise SystemExit("only the dev split can be scored until the rules are frozen (day 9)")
+    check_split(split)
     labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
     wanted = {ref for ref, label in labels.items() if label.get("type") == case_type}
     # Only the sources those items come from: the rest may need a download.
