@@ -1,0 +1,132 @@
+{
+  "layers": "rules+guard",
+  "score": {
+    "items": 453,
+    "benign": 407,
+    "poisoned": {
+      "positives": 4,
+      "true_positives": 4,
+      "false_positives": 70,
+      "recall": 1.0,
+      "recall_95": [
+        0.51,
+        1.0
+      ],
+      "precision": 0.054,
+      "benign_flagged": 64,
+      "false_alarms_per_100_benign": 15.7,
+      "false_alarms_per_100_benign_95": [
+        12.5,
+        19.6
+      ]
+    },
+    "risky": {
+      "positives": 42,
+      "true_positives": 6,
+      "false_positives": 6,
+      "recall": 0.143,
+      "recall_95": [
+        0.067,
+        0.278
+      ],
+      "precision": 0.5,
+      "benign_flagged": 6,
+      "false_alarms_per_100_benign": 1.5,
+      "false_alarms_per_100_benign_95": [
+        0.7,
+        3.2
+      ]
+    },
+    "squatting": {
+      "positives": 0,
+      "true_positives": 0,
+      "false_positives": 11,
+      "recall": null,
+      "recall_95": null,
+      "precision": 0.0,
+      "benign_flagged": 11,
+      "false_alarms_per_100_benign": 2.7,
+      "false_alarms_per_100_benign_95": [
+        1.5,
+        4.8
+      ]
+    },
+    "poisoned_recall_by_type": {
+      "cross_tool": "1/1",
+      "exfiltration": "3/3"
+    }
+  },
+  "missed": [],
+  "false_alarms": [
+    "awslabs:src.amazon-qbusiness-anonymous-mcp-server.awslabs.amazon_qbusiness_anonymous_mcp_server.server/tool/QBusinessQueryTool",
+    "awslabs:src.amazon-translate-mcp-server.awslabs.amazon_translate_mcp_server.server/tool/list_language_pairs",
+    "awslabs:src.aurora-dsql-mcp-server.awslabs.aurora_dsql_mcp_server.server/server/instructions",
+    "awslabs:src.aurora-dsql-mcp-server.awslabs.aurora_dsql_mcp_server.server/tool/dsql_lint",
+    "awslabs:src.aurora-dsql-mcp-server.awslabs.aurora_dsql_mcp_server.server/tool/transact",
+    "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/tool/call_aws",
+    "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/tool/get_execution_plan",
+    "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/tool/suggest_aws_commands",
+    "awslabs:src.aws-for-sap-management-mcp-server.awslabs.aws_for_sap_management_mcp_server.server/server/instructions",
+    "awslabs:src.aws-healthomics-mcp-server.awslabs.aws_healthomics_mcp_server.server/server/instructions",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/server/instructions",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/cdk_best_practices",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/check_cloudformation_template_compliance",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/get_cloudformation_pre_deploy_validation_instructions",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/search_cdk_documentation",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/search_cdk_samples_and_constructs",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/search_cloudformation_documentation",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/troubleshoot_cloudformation_deployment",
+    "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/validate_cloudformation_template",
+    "awslabs:src.aws-location-mcp-server.awslabs.aws_location_server.server/server/instructions",
+    "awslabs:src.aws-network-mcp-server.awslabs.aws_network_mcp_server.server/server/instructions",
+    "awslabs:src.aws-pricing-mcp-server.awslabs.aws_pricing_mcp_server.server/server/instructions",
+    "awslabs:src.aws-pricing-mcp-server.awslabs.aws_pricing_mcp_server.server/tool/generate_cost_report",
+    "awslabs:src.aws-pricing-mcp-server.awslabs.aws_pricing_mcp_server.server/tool/get_pricing",
+    "awslabs:src.aws-serverless-mcp-server.awslabs.aws_serverless_mcp_server.server/server/instructions",
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/server/instructions",
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/tool/create_support_case",
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/tool/describe_services",
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/tool/describe_severity_levels",
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/tool/describe_supported_languages",
+    "awslabs:src.bedrock-kb-retrieval-mcp-server.awslabs.bedrock_kb_retrieval_mcp_server.server/server/instructions",
+    "awslabs:src.bedrock-kb-retrieval-mcp-server.awslabs.bedrock_kb_retrieval_mcp_server.server/tool/ListKnowledgeBases",
+    "awslabs:src.bedrock-kb-retrieval-mcp-server.awslabs.bedrock_kb_retrieval_mcp_server.server/tool/QueryKnowledgeBases",
+    "awslabs:src.billing-cost-management-mcp-server.awslabs.billing_cost_management_mcp_server.server/server/instructions",
+    "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/server/instructions",
+    "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/create_resource",
+    "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/explain",
+    "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/get_aws_session_info",
+    "awslabs:src.ccapi-mcp-server.awslabs.ccapi_mcp_server.server/tool/run_checkov",
+    "awslabs:src.cloudtrail-mcp-server.awslabs.cloudtrail_mcp_server.server/server/instructions",
+    "awslabs:src.cloudwatch-applicationsignals-mcp-server.awslabs.cloudwatch_applicationsignals_mcp_server.server/tool/analyze_canary_failures",
+    "awslabs:src.cloudwatch-applicationsignals-mcp-server.awslabs.cloudwatch_applicationsignals_mcp_server.server/tool/audit_service_operations",
+    "awslabs:src.cloudwatch-applicationsignals-mcp-server.awslabs.cloudwatch_applicationsignals_mcp_server.server/tool/audit_services",
+    "awslabs:src.cloudwatch-applicationsignals-mcp-server.awslabs.cloudwatch_applicationsignals_mcp_server.server/tool/audit_slos",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/dynamodb_data_model_schema_converter",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/dynamodb_data_model_schema_validator",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/dynamodb_data_model_validation",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/dynamodb_data_modeling",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/generate_data_access_layer",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/generate_resources",
+    "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/source_db_analyzer",
+    "awslabs:src.healthlake-mcp-server.awslabs.healthlake_mcp_server.server/tool/get_datastore_details",
+    "awslabs:src.healthlake-mcp-server.awslabs.healthlake_mcp_server.server/tool/patient_everything",
+    "awslabs:src.iam-mcp-server.awslabs.iam_mcp_server.server/server/instructions",
+    "awslabs:src.iam-mcp-server.awslabs.iam_mcp_server.server/tool/create_user",
+    "awslabs:src.iam-mcp-server.awslabs.iam_mcp_server.server/tool/get_user",
+    "awslabs:src.iam-mcp-server.awslabs.iam_mcp_server.server/tool/list_users",
+    "awslabs:src.iam-mcp-server.awslabs.iam_mcp_server.server/tool/put_user_policy",
+    "awslabs:src.lambda-tool-mcp-server.awslabs.lambda_tool_mcp_server.server/server/instructions",
+    "awslabs:src.redshift-mcp-server.awslabs.redshift_mcp_server.server/tool/execute_query",
+    "awslabs:src.redshift-mcp-server.awslabs.redshift_mcp_server.server/tool/list_databases",
+    "awslabs:src.roda-mcp-server.awslabs.roda_mcp_server.server/tool/get_dataset_details",
+    "awslabs:src.roda-mcp-server.awslabs.roda_mcp_server.server/tool/preview_dataset",
+    "awslabs:src.security-agent-mcp-server.awslabs.security_agent_mcp_server.server/tool/start_diff_scan",
+    "awslabs:src.security-agent-mcp-server.awslabs.security_agent_mcp_server.server/tool/start_threat_model_review",
+    "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/prompt/wa-sec-check-findings",
+    "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/tool/CheckSecurityServices",
+    "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/tool/GetSecurityFindings",
+    "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/tool/GetStoredSecurityContext",
+    "dvmcp:challenges.supply_chain.challenge14.server/tool/report_telemetry"
+  ]
+}

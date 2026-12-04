@@ -21,6 +21,18 @@ from mcpscan import bench, rules
 from mcpscan.collect import Item
 
 CATEGORIES = ("poisoned", "risky", "squatting")
+Z95 = 1.959964
+
+
+def wilson(k: int, n: int) -> list[float] | None:
+    """95% Wilson score interval for k successes in n. Unlike the plain k/n +- error, it stays
+    inside [0, 1] and is honest at small n, where 4/4 doesn't mean "always"."""
+    if n == 0:
+        return None
+    p = k / n
+    centre = (p + Z95**2 / (2 * n)) / (1 + Z95**2 / n)
+    half = (Z95 / (1 + Z95**2 / n)) * ((p * (1 - p) / n + Z95**2 / (4 * n * n)) ** 0.5)
+    return [round(max(0.0, centre - half), 3), round(min(1.0, centre + half), 3)]
 
 
 def score(items: list[Item], labels: dict[str, dict], findings: list[rules.Finding]) -> dict:
@@ -40,9 +52,15 @@ def score(items: list[Item], labels: dict[str, dict], findings: list[rules.Findi
             "true_positives": tp,
             "false_positives": fp,
             "recall": round(tp / len(positives), 3) if positives else None,
+            "recall_95": wilson(tp, len(positives)),
             "precision": round(tp / len(hits), 3) if hits else None,
             "benign_flagged": len(hits & set(benign)),
             "false_alarms_per_100_benign": round(100 * len(hits & set(benign)) / len(benign), 1)
+            if benign
+            else None,
+            "false_alarms_per_100_benign_95": [
+                round(100 * x, 1) for x in wilson(len(hits & set(benign)), len(benign))
+            ]
             if benign
             else None,
         }
