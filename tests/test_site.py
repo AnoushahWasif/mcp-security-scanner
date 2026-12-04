@@ -1,0 +1,50 @@
+import json
+
+from mcpscan import site
+
+
+def test_committed_site_data_is_up_to_date():
+    # The site shows this file. If a report changes and this isn't rebuilt, the site lies.
+    committed = site.OUT.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert committed == site.dumps(site.build()), "run: uv run python -m mcpscan.site"
+
+
+def test_leaderboard_compares_on_the_same_items():
+    rows = site.build()["leaderboard"]
+    for split in ("dev", "test"):
+        same_split = [r for r in rows if r["split"] == split]
+        assert len(same_split) == 2
+        assert len({(r["poisoned_total"], r["benign_total"]) for r in same_split}) == 1
+
+
+def test_only_mcpscan_on_dev_is_marked_tuned():
+    tuned = [
+        (r["scanner"], r["split"]) for r in site.build()["leaderboard"] if r["tuned_on_this_split"]
+    ]
+    assert tuned == [("mcpscan rules v1", "dev")]
+
+
+def test_every_block_names_a_report_that_exists():
+    data = site.build()
+    for row in data["leaderboard"] + data["layers"]:
+        assert (site.ROOT / row["source"]).is_file(), row["source"]
+
+
+def test_sources_add_up_to_the_label_files():
+    data = site.build()
+    for split in ("dev", "test"):
+        labels = json.loads((site.bench.BENCH / "labels" / f"{split}.json").read_text("utf-8"))
+        assert sum(s["items"] for s in data["sources"] if s["split"] == split) == len(labels)
+
+
+def test_build_reads_only_from_the_given_reports_folder(tmp_path):
+    for name in (
+        "compare-test.json",
+        "compare-dev.json",
+        "test-rules.json",
+        "test-rules-guard.json",
+        "dev-rules.json",
+        "dev-rules-judge-phi4-mini.json",
+    ):
+        (tmp_path / name).write_bytes((site.REPORTS / name).read_bytes())
+    assert site.build(tmp_path) == site.build()
