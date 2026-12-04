@@ -95,6 +95,19 @@ What it shows:
 
 Not fixed here on purpose: changing the rules now would tune them on the test split. The fixes go into rules v2 with a new freeze and are tracked as issues.
 
+### Against Cisco mcp-scanner
+
+[Cisco's mcp-scanner](https://github.com/cisco-ai-defense/mcp-scanner) 4.8.8, YARA analyzer, `static` mode (offline, no API key), on the same items and scored by the same code (`python -m mcpscan.compare`). Cisco gives one verdict per item, so this compares "called it malicious": poisoned caught and benign items flagged. Both run on the kinds Cisco's static mode reads (tools, prompts, resources), which leaves out server instructions and resource templates. ([reports/compare-test.json](reports/compare-test.json), [reports/compare-dev.json](reports/compare-dev.json))
+
+| | Test: poisoned caught | Test: benign flagged | Dev: poisoned caught | Dev: benign flagged |
+|---|---|---|---|---|
+| mcpscan rules v1 | 4 / 4 | 1 of 379 | 37 / 37 | 0 of 93 |
+| Cisco mcp-scanner (YARA) | 1 / 4 | 8 of 379 | 7 / 37 | 4 of 93 |
+
+Read the dev columns with care: my rules were tuned on those items, Cisco's weren't, so dev flatters mcpscan. The test columns are the fair ones, and with 4 poisoned items they say little about recall. The clearer signal is the false alarms: 8 flagged honest tools against 1, on 379 honest items from real servers. Cisco also skipped 2 dev resources without a text MIME type (its resource check reads contents, which a saved listing doesn't have).
+
+Left out: Snyk agent-scan (ex mcp-scan) needs an account and sends tool definitions to its API, and Cisco's LLM and API analyzers need paid keys.
+
 ### Dev split
 
 Rules v1, after tuning on the dev split:
