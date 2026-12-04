@@ -89,3 +89,22 @@ th {
   color: var(--warn);
   font-size: 0.8rem;
 }
+
+code {
+  font-size: 0.9em;
+}
+
+ul {
+  padding-left: 20px;
+}
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: 1.45rem;
+  }
+
+  th,
+  td {
+    padding: 6px 8px;
+  }
+}
