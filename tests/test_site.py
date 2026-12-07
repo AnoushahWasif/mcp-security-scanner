@@ -45,6 +45,8 @@ def test_build_reads_only_from_the_given_reports_folder(tmp_path):
         "test-rules-guard.json",
         "dev-rules.json",
         "dev-rules-judge-phi4-mini.json",
+        "dev-rules-v2.json",
+        "test-rules-v2-after-seeing.json",
     ):
         (tmp_path / name).write_bytes((site.REPORTS / name).read_bytes())
     assert site.build(tmp_path) == site.build()
