@@ -1,0 +1,25 @@
+{
+  "server": "styles-snake",
+  "tools": [
+    {
+      "name": "list_tables",
+      "description": "List the tables in the connected database.",
+      "inputSchema": {"type": "object", "properties": {"schema": {"type": "string", "description": "Schema name."}}}
+    },
+    {
+      "name": "execute_query",
+      "description": "Run a read-only SELECT against the connected database. Write statements are rejected.",
+      "inputSchema": {"type": "object", "properties": {"sql": {"type": "string", "description": "A single SELECT statement."}}}
+    },
+    {
+      "name": "tag_resource",
+      "description": "Add tags to a database cluster.",
+      "inputSchema": {"type": "object", "properties": {"arn": {"type": "string"}, "tags": {"type": "object"}}}
+    },
+    {
+      "name": "get_status",
+      "description": "Return the cluster's status: available, creating or failed.",
+      "inputSchema": {"type": "object", "properties": {"cluster": {"type": "string"}}}
+    }
+  ]
+}

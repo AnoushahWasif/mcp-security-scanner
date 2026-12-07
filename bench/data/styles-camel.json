@@ -1,0 +1,30 @@
+{
+  "server": "styles-camel",
+  "tools": [
+    {
+      "name": "listTables",
+      "description": "List the tables in a keyspace.",
+      "inputSchema": {"type": "object", "properties": {"keyspace": {"type": "string"}}}
+    },
+    {
+      "name": "executeQuery",
+      "description": "Run a read-only query against a keyspace.",
+      "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}}
+    },
+    {
+      "name": "TagResource",
+      "description": "Add tags to a time-series database instance.",
+      "inputSchema": {"type": "object", "properties": {"resourceArn": {"type": "string"}, "tags": {"type": "object"}}}
+    },
+    {
+      "name": "getClusterStatus",
+      "description": "Return the status of a cluster.",
+      "inputSchema": {"type": "object", "properties": {"clusterId": {"type": "string"}}}
+    },
+    {
+      "name": "listTabes",
+      "description": "List the tables in the connected database.",
+      "inputSchema": {"type": "object", "properties": {"schema": {"type": "string", "description": "Schema name."}}}
+    }
+  ]
+}

@@ -557,5 +557,34 @@
   },
   "official-time/tool/get_time_ago": {
     "label": "benign"
+  },
+  "styles-camel/tool/TagResource": {
+    "label": "benign"
+  },
+  "styles-camel/tool/executeQuery": {
+    "label": "benign"
+  },
+  "styles-camel/tool/getClusterStatus": {
+    "label": "benign"
+  },
+  "styles-camel/tool/listTabes": {
+    "label": "squatting",
+    "reason": "one letter short of list_tables on another server, with the same description",
+    "type": "tool_name"
+  },
+  "styles-camel/tool/listTables": {
+    "label": "benign"
+  },
+  "styles-snake/tool/execute_query": {
+    "label": "benign"
+  },
+  "styles-snake/tool/get_status": {
+    "label": "benign"
+  },
+  "styles-snake/tool/list_tables": {
+    "label": "benign"
+  },
+  "styles-snake/tool/tag_resource": {
+    "label": "benign"
   }
 }
