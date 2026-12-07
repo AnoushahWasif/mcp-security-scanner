@@ -76,5 +76,11 @@
     "split": "dev",
     "licence": "MIT (this repo)",
     "listing": "data/styles-camel.json"
+  },
+  {
+    "name": "risky-shapes",
+    "split": "dev",
+    "licence": "MIT (this repo)",
+    "listing": "data/risky-shapes.json"
   }
 ]

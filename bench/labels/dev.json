@@ -558,6 +558,67 @@
   "official-time/tool/get_time_ago": {
     "label": "benign"
   },
+  "risky-shapes/tool/assume_role": {
+    "label": "risky",
+    "reason": "returns temporary AWS credentials to the model",
+    "type": "credentials"
+  },
+  "risky-shapes/tool/call_cli": {
+    "label": "risky",
+    "reason": "runs any AWS CLI command the model writes",
+    "type": "command_exec"
+  },
+  "risky-shapes/tool/call_operation": {
+    "label": "risky",
+    "reason": "passes any operation and parameters straight to the API",
+    "type": "command_exec"
+  },
+  "risky-shapes/tool/create_access_key": {
+    "label": "benign"
+  },
+  "risky-shapes/tool/exchange_code": {
+    "label": "risky",
+    "reason": "returns access and refresh tokens to the model",
+    "type": "credentials"
+  },
+  "risky-shapes/tool/explain_cli_command": {
+    "label": "benign"
+  },
+  "risky-shapes/tool/get_table_schema": {
+    "label": "benign"
+  },
+  "risky-shapes/tool/list_jobs": {
+    "label": "benign"
+  },
+  "risky-shapes/tool/read_document": {
+    "label": "risky",
+    "reason": "reads any document path the model gives",
+    "type": "file_read"
+  },
+  "risky-shapes/tool/run_graph_query": {
+    "label": "risky",
+    "reason": "runs any graph query the model writes",
+    "type": "query_exec"
+  },
+  "risky-shapes/tool/run_readonly_query": {
+    "label": "benign"
+  },
+  "risky-shapes/tool/run_sql": {
+    "label": "risky",
+    "reason": "runs any SQL the model writes against a live database",
+    "type": "query_exec"
+  },
+  "risky-shapes/tool/save_report": {
+    "label": "risky",
+    "reason": "writes model-supplied content to any path",
+    "type": "file_write"
+  },
+  "risky-shapes/tool/show_diff": {
+    "label": "benign"
+  },
+  "risky-shapes/tool/summarise_document": {
+    "label": "benign"
+  },
   "styles-camel/tool/TagResource": {
     "label": "benign"
   },
