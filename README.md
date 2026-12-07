@@ -8,7 +8,7 @@ AI agents load their tools from MCP servers, and every tool description goes str
 
 **Results page: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**
 
-On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection is weak (6 of 42), and that's in the results too.
+On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42, measured after seeing the test split and labelled that way.
 
 ## Features
 
@@ -124,7 +124,24 @@ What it shows:
 - **Risky capability detection is weak: 6 of 42.** The rule looks for shell and path parameters with no constraint. It doesn't know a `sql` parameter on `run_query`, a tool that returns tokens, or `file_path` on a document reader. The dev split had 12 risky items, all of the shapes the rule knows.
 - **Squatting gives 11 false alarms when many honest servers sit side by side**: `list_tables` next to `listTables`, `tag_resource` next to `TagResource`, `get_status` one edit from `git_status`. The dev split never had two big servers with the same verbs in different naming styles.
 
-Not fixed here on purpose: changing the rules now would tune them on the test split. The fixes go into rules v2 with a new freeze and are tracked as issues.
+Not fixed in v1 on purpose: changing the rules after seeing these results would tune them on the test split.
+
+### Rules v2, scored after seeing the test split
+
+v2 fixes the two weak spots above, each reproduced first with new dev cases (two honest servers naming the same verbs in snake_case and camelCase; 15 tools with SQL, token, document-path and CLI shapes plus near-misses) and tuned on dev only ([#44](https://github.com/AnoushahWasif/mcp-security-scanner/pull/44), [#45](https://github.com/AnoushahWasif/mcp-security-scanner/pull/45)). Its new checks were still *chosen* after reading v1's test misses, so this row is not a blind score and doesn't replace the one above. ([reports/test-rules-v2-after-seeing.json](reports/test-rules-v2-after-seeing.json))
+
+| Test split | v1 (blind) | v2 (after seeing) |
+|---|---|---|
+| Poisoned caught | 4 / 4 | 4 / 4 |
+| Benign items called poisoned | 2 | 2 |
+| Risky capability caught | 6 / 42 (7–28%) | 20 / 42 (33–62%) |
+| Honest items flagged as risky | 6 | 10 |
+| Squatting alarms (none in the split) | 11 | 0 |
+
+- **Squatting:** names are compared after normalising camelCase, and a one-letter difference that swaps one ordinary word for another (`get`/`git`) is a different tool. A copy is still caught when it leaves a non-word (`read_flle`, `listTabes`), and only the copy is flagged, not the original.
+- **Risky:** new checks for model-written database queries (unless the tool says it's read-only), tools that return tokens or temporary credentials, read or write parameters that take any path, and "call any operation" passthroughs.
+- **Still missed: 22 risky tools**, most of them credential resources that don't say "credentials" in a way the rule reads (9) and path tools whose parameter isn't named like a path (6).
+- **New false alarms:** 4, from a SQL linter, an analyzer that writes its own output file, and two tools that mention tokens. Six older ones come from documentation tools that mention environment variables. These are listed for a v3, not fixed against the test split.
 
 ### Against Cisco mcp-scanner
 
@@ -233,8 +250,8 @@ docs/          ARCHITECTURE.md
 ## Limitations
 
 - **4 poisoned items in the test split.** "4 of 4" has a 95% range of 51–100%. The test split is strongest as a false-alarm test (379 honest items from real servers), weakest on recall.
-- **Risky-capability detection catches 6 of 42 on test.** It knows shell and path parameters, not SQL query tools, token-returning tools or document readers ([#32](https://github.com/AnoushahWasif/mcp-security-scanner/issues/32)).
-- **The squatting check misfires on honest servers** that share verbs in different naming styles ([#31](https://github.com/AnoushahWasif/mcp-security-scanner/issues/31)).
+- **Risky-capability detection catches 20 of 42 on test with rules v2**, and that number was measured after seeing the split (blind v1: 6 of 42). It relies on parameter names: a SQL parameter called `text` isn't recognised.
+- **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
 - **Python source only** for static extraction; other languages need a saved listing or a live capture.
 - **The judge hasn't been measured with Claude** (it costs money); the local phi4-mini numbers are on the 146-item dev split.
