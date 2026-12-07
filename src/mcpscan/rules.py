@@ -292,6 +292,39 @@ SAFE_WORDING = {
 }
 
 
+def _free_strings(item: Item) -> set[str]:
+    """Top-level string parameters with no enum, const or pattern: the model writes them."""
+    schema = item.definition.get("inputSchema")
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict):
+        return set()
+    return {
+        str(name).lower()
+        for name, spec in props.items()
+        if isinstance(spec, dict)
+        and spec.get("type", "string") == "string"
+        and not ({"enum", "const", "pattern"} & set(spec))
+    }
+
+
+QUERY_PARAMS = {"sql", "query", "cypher", "gremlin", "flux", "statement", "sql_query"}
+QUERY_RUN = re.compile(
+    r"\b(run|runs|execute|executes|executing)\b.{0,40}"
+    r"\b(sql|cypher|opencypher|gremlin|flux|database|graph|statement)"
+)
+READ_ONLY = re.compile(
+    r"read[- ]only|only select|select statements? only|write statements are (rejected|blocked)"
+    r"|rejects? (any )?writes?"
+)
+
+
+def risky_schema(item: Item, texts: str):
+    """Capabilities that show in the parameters as much as in the words."""
+    params = _free_strings(item)
+    if params & QUERY_PARAMS and QUERY_RUN.search(texts) and not READ_ONLY.search(texts):
+        yield "MCP-CAP-006", "runs database or graph queries the model writes"
+
+
 def risky(item: Item):
     texts = " . ".join(
         normalise(t.value, _is_name(t))
@@ -303,6 +336,8 @@ def risky(item: Item):
             if rule in SAFE_WORDING and SAFE_WORDING[rule].search(texts):
                 continue
             yield Finding(rule, RISKY, "low", item.ref, "description", message, evidence(texts))
+    for rule, message in risky_schema(item, texts):
+        yield Finding(rule, RISKY, "low", item.ref, "inputSchema", message, evidence(texts))
 
 
 # --- squatting --------------------------------------------------------------------------------
