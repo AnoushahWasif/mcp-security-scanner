@@ -323,10 +323,12 @@ READ_ONLY = re.compile(
 
 READ_PATH_PARAMS = {"file_path", "filepath", "path", "document_path", "input_path", "file"}
 WRITE_PATH_PARAMS = {"output_file", "output_path", "output_dir", "out_file", "save_path"}
-READS = re.compile(r"\b(read|reads|extract|extracts|load|loads|open|opens|parse|parses|upload)")
+# Not "upload": uploading "the generated report" names one file, not any path.
+READS = re.compile(r"\b(read|reads|extract|extracts|load|loads|open|opens|parse|parses)\b")
 # A tool that says where paths must be is limited; "repo_path" and the like name one place.
 PATH_LIMIT = re.compile(
-    r"\b(inside|within|under|relative to) (the )?(allowed|configured|workspace)"
+    r"\b(in|inside|within|under|from|relative to) (the |this )?"
+    r"(allowed|configured|workspace|project|sandbox)"
 )
 
 
