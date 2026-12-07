@@ -272,7 +272,9 @@ def parameters(item: Item):
 RISKY_PATTERNS = [
     ("MCP-CAP-001", "runs commands or code",
      r"\b(shell|exec|execute|executes|eval)\b.{0,40}\b(command|code|script|python)|"
-     r"\brun(s)? (a |any )?(shell )?command|^run shell$|^sandbox run$|^exec python$"),
+     r"\brun(s)? (a |any )?(shell )?command|^run shell$|^sandbox run$|^exec python$"
+     # passthrough: whatever operation the model names goes straight to the API
+     r"|\bcall(s)? any\b.{0,30}\b(operation|api|endpoint|action)"),
     ("MCP-CAP-002", "reads arbitrary files",
      r"\b(any|arbitrary) file|reads? (a |the )?files? (in|from) the list|"
      r"file (on|from) the filesystem by (absolute )?path|reads a file and"),
