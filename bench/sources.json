@@ -64,5 +64,17 @@
     "repo": "https://github.com/awslabs/mcp.git",
     "commit": "8229626e60fdb799c99e48d9199184fd027b0064",
     "files": "src/*/awslabs/*/server.py"
+  },
+  {
+    "name": "styles-snake",
+    "split": "dev",
+    "licence": "MIT (this repo)",
+    "listing": "data/styles-snake.json"
+  },
+  {
+    "name": "styles-camel",
+    "split": "dev",
+    "licence": "MIT (this repo)",
+    "listing": "data/styles-camel.json"
   }
 ]

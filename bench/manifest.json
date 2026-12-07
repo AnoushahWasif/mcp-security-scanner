@@ -6,8 +6,8 @@
   },
   "handwritten": {
     "split": "dev",
-    "items": 59,
-    "sha256": "f4ca7704b9a48965fcf6f718a97ed239eba2f6dfeed24c70fc8628a22063a9b2"
+    "items": 64,
+    "sha256": "afa5ababc0c45ab01d97f93494031375e5b6b9de10efc8dd9cc2f7ec9d093624"
   },
   "dvmcp": {
     "split": "test",
@@ -48,5 +48,15 @@
     "split": "test",
     "items": 348,
     "sha256": "60a1701ede04d7f098b86f2ab0a73fca128c3b6bac9d3ac925af955220143171"
+  },
+  "styles-snake": {
+    "split": "dev",
+    "items": 4,
+    "sha256": "7c4cbff8682b903f87c96bb001852e078b3183c880a152d86eaad4ed8dba2ac6"
+  },
+  "styles-camel": {
+    "split": "dev",
+    "items": 5,
+    "sha256": "1a6ea19d3340459e728f9c77bdfb5250e2d88a493a97ba117b20063ad2730935"
   }
 }

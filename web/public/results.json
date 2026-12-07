@@ -52,7 +52,7 @@
         1.0
       ],
       "benign_flagged": 0,
-      "benign_total": 93,
+      "benign_total": 101,
       "false_alarms_per_100": 0.0,
       "false_alarms_per_100_95": [
         0.0,
@@ -72,7 +72,7 @@
         0.342
       ],
       "benign_flagged": 4,
-      "benign_total": 93,
+      "benign_total": 101,
       "false_alarms_per_100": 4.3,
       "false_alarms_per_100_95": [
         1.7,
@@ -376,6 +376,23 @@
       "labels": {
         "benign": 326,
         "risky": 22
+      }
+    },
+    {
+      "name": "styles-snake",
+      "split": "dev",
+      "items": 4,
+      "labels": {
+        "benign": 4
+      }
+    },
+    {
+      "name": "styles-camel",
+      "split": "dev",
+      "items": 5,
+      "labels": {
+        "benign": 4,
+        "squatting": 1
       }
     }
   ]
