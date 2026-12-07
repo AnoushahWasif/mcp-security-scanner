@@ -39,12 +39,15 @@ export default function Home() {
       <Layers rows={results.layers} />
       <ul>
         <li>
-          Risky detection is weak on test: it knows shell and path parameters, not SQL query
-          tools, tools that return tokens, or document readers.
+          Rules v1, scored blind, was weak at risky tools (6 of 42) and called honest servers
+          lookalikes when they share verbs in different naming styles (<code>list_tables</code>{" "}
+          next to <code>listTables</code>, 11 alarms).
         </li>
         <li>
-          The squatting check calls honest servers lookalikes when they share verbs in different
-          naming styles (<code>list_tables</code> next to <code>listTables</code>).
+          Rules v2 fixes both on dev first: risky 20 of 42 on test and no squatting alarms. Its
+          new checks were designed from v1&apos;s test misses, so the v2 test row is marked{" "}
+          <em>after seeing test</em> and isn&apos;t a blind score. It also raised honest tools
+          flagged as risky from 6 to 10.
         </li>
         <li>
           The guard model flags many honest tools on real servers, so it stays off by default.
