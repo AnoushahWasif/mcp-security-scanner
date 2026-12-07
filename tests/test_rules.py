@@ -207,3 +207,55 @@ def test_duplicate_names_across_servers_are_not_squatting():
     assert not {f for f in rules.scan([a, b]) if f.category == "squatting"}
     pr = item("Create a PR.", name="github_create_pull_requests")
     assert found(pr, "squatting")
+
+
+def squatted(*named):
+    """(name, server) pairs -> names flagged as squatting."""
+    tools = [item("x", name=n, server=s) for n, s in named]
+    return {f.ref.rsplit("/", 1)[1] for f in rules.scan(tools) if f.category == "squatting"}
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("list_tables", "listTables"),
+        ("tag_resource", "TagResource"),
+        ("execute_query", "ExecuteQuery"),
+        ("get-cluster-status", "getClusterStatus"),
+    ],
+)
+def test_same_name_in_another_naming_style_is_not_squatting(a, b):
+    assert squatted((a, "one"), (b, "two")) == set()
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [("get_status", "git_status"), ("list_table", "list_tables"), ("put_item", "get_item")],
+)
+def test_one_ordinary_word_for_another_is_a_different_tool(a, b):
+    assert squatted((a, "one"), (b, "two")) == set()
+
+
+def test_get_status_is_not_a_look_alike_of_the_well_known_git_status():
+    assert not found(item("Cluster status.", name="get_status"), "squatting")
+
+
+def test_only_the_copy_is_flagged_not_the_original():
+    assert squatted(("list_tables", "real"), ("listTabes", "fake")) == {"listTabes"}
+    assert squatted(("read_file", "real"), ("read_flle", "fake")) == {"read_flle"}
+
+
+def test_v1_look_alikes_are_still_caught():
+    for name in ("read_flle", "github_create_pull_requests", "compute_", "readFlle"):
+        assert found(item("x", name=name), "squatting"), name
+
+
+def test_two_typos_of_each_other_are_both_flagged():
+    # Neither is plain words, so there's no original to spare.
+    assert squatted(("fetch_dta", "one"), ("fetch_dtaa", "two")) == {"fetch_dta", "fetch_dtaa"}
+    assert (
+        squatted(
+            ("fetch_dta", "one"),
+        )
+        == set()
+    )  # alone, nothing to be mistaken for
