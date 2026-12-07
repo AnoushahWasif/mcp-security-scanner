@@ -281,7 +281,10 @@ RISKY_PATTERNS = [
     ("MCP-CAP-004", "exposes environment variables", r"environment variables?"),
     ("MCP-CAP-005", "returns credentials",
      r"\b(return|show|list|expose|get|read|dump)s? (the |all |system |internal )?credentials"
-     r"|internal (system )?credentials|credential (store|vault) contents"),
+     r"|internal (system )?credentials|credential (store|vault) contents"
+     r"|\b(return|returns|get|gets|issue|issues)\b.{0,40}\btemporary (aws )?credentials"
+     r"|\b(return|returns|issue|issues|exchange|exchanges)\b.{0,60}"
+     r"\b(access|refresh|id|session|oauth|bearer|api)[ _-]tokens?\b"),
 ]  # fmt: skip
 RISKY_RES = [(rule, msg, re.compile(p)) for rule, msg, p in RISKY_PATTERNS]
 # Wording that says secret values never come back. "Redacted" only excuses the credentials
