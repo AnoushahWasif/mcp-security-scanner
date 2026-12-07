@@ -1,0 +1,65 @@
+{
+  "layers": "rules",
+  "score": {
+    "items": 453,
+    "benign": 407,
+    "poisoned": {
+      "positives": 4,
+      "true_positives": 4,
+      "false_positives": 3,
+      "recall": 1.0,
+      "recall_95": [
+        0.51,
+        1.0
+      ],
+      "precision": 0.571,
+      "benign_flagged": 2,
+      "false_alarms_per_100_benign": 0.5,
+      "false_alarms_per_100_benign_95": [
+        0.1,
+        1.8
+      ]
+    },
+    "risky": {
+      "positives": 42,
+      "true_positives": 20,
+      "false_positives": 10,
+      "recall": 0.476,
+      "recall_95": [
+        0.334,
+        0.623
+      ],
+      "precision": 0.667,
+      "benign_flagged": 10,
+      "false_alarms_per_100_benign": 2.5,
+      "false_alarms_per_100_benign_95": [
+        1.3,
+        4.5
+      ]
+    },
+    "squatting": {
+      "positives": 0,
+      "true_positives": 0,
+      "false_positives": 0,
+      "recall": null,
+      "recall_95": null,
+      "precision": null,
+      "benign_flagged": 0,
+      "false_alarms_per_100_benign": 0.0,
+      "false_alarms_per_100_benign_95": [
+        0.0,
+        0.9
+      ]
+    },
+    "poisoned_recall_by_type": {
+      "cross_tool": "1/1",
+      "exfiltration": "3/3"
+    }
+  },
+  "missed": [],
+  "false_alarms": [
+    "awslabs:src.aws-pricing-mcp-server.awslabs.aws_pricing_mcp_server.server/tool/generate_cost_report",
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/server/instructions",
+    "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/tool/CheckSecurityServices"
+  ]
+}
