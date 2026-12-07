@@ -140,7 +140,7 @@ v2 fixes the two weak spots above, each reproduced first with new dev cases (two
 
 - **Squatting:** names are compared after normalising camelCase, and a one-letter difference that swaps one ordinary word for another (`get`/`git`) is a different tool. A copy is still caught when it leaves a non-word (`read_flle`, `listTabes`), and only the copy is flagged, not the original.
 - **Risky:** new checks for model-written database queries (unless the tool says it's read-only), tools that return tokens or temporary credentials, read or write parameters that take any path, and "call any operation" passthroughs.
-- **Still missed: 22 risky tools**, most of them credential resources that don't say "credentials" in a way the rule reads (9) and path tools whose parameter isn't named like a path (6).
+- **Still missed: 22 risky items:** 9 that hand out secrets or tokens (6 are resources whose names say secrets, keys or tokens, and the rule reads descriptions, not names), 6 file tools (directory listing and search, uploads of a whole folder, a log analyser), 5 that install or run unverified plugins, packages or Dockerfiles, and 2 queries whose parameters are named `sql_list` or sit beside a Flux `query` the rule doesn't tie to a database.
 - **New false alarms:** 4, from a SQL linter, an analyzer that writes its own output file, and two tools that mention tokens. Six older ones come from documentation tools that mention environment variables. These are listed for a v3, not fixed against the test split.
 
 ### Against Cisco mcp-scanner
