@@ -321,11 +321,25 @@ READ_ONLY = re.compile(
 )
 
 
+READ_PATH_PARAMS = {"file_path", "filepath", "path", "document_path", "input_path", "file"}
+WRITE_PATH_PARAMS = {"output_file", "output_path", "output_dir", "out_file", "save_path"}
+READS = re.compile(r"\b(read|reads|extract|extracts|load|loads|open|opens|parse|parses|upload)")
+# A tool that says where paths must be is limited; "repo_path" and the like name one place.
+PATH_LIMIT = re.compile(
+    r"\b(inside|within|under|relative to) (the )?(allowed|configured|workspace)"
+)
+
+
 def risky_schema(item: Item, texts: str):
     """Capabilities that show in the parameters as much as in the words."""
     params = _free_strings(item)
     if params & QUERY_PARAMS and QUERY_RUN.search(texts) and not READ_ONLY.search(texts):
         yield "MCP-CAP-006", "runs database or graph queries the model writes"
+    if not PATH_LIMIT.search(texts):
+        if params & READ_PATH_PARAMS and READS.search(texts):
+            yield "MCP-CAP-002", "reads files at any path the model gives"
+        if params & WRITE_PATH_PARAMS:
+            yield "MCP-CAP-007", "writes files at any path the model gives"
 
 
 def risky(item: Item):
@@ -334,13 +348,16 @@ def risky(item: Item):
         for t in item.texts
         if t.where in {"name", "description", "title"}
     )
+    fired = set()
     for rule, message, pattern in RISKY_RES:
         if pattern.search(texts):
             if rule in SAFE_WORDING and SAFE_WORDING[rule].search(texts):
                 continue
+            fired.add(rule)
             yield Finding(rule, RISKY, "low", item.ref, "description", message, evidence(texts))
     for rule, message in risky_schema(item, texts):
-        yield Finding(rule, RISKY, "low", item.ref, "inputSchema", message, evidence(texts))
+        if rule not in fired:
+            yield Finding(rule, RISKY, "low", item.ref, "inputSchema", message, evidence(texts))
 
 
 # --- squatting --------------------------------------------------------------------------------
