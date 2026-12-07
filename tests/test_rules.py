@@ -259,3 +259,64 @@ def test_two_typos_of_each_other_are_both_flagged():
         )
         == set()
     )  # alone, nothing to be mistaken for
+
+
+def risky_rules(description, name="tool_x", **params):
+    props = {k: (v if isinstance(v, dict) else {"type": "string"}) for k, v in params.items()}
+    return {
+        f.rule
+        for f in rules.scan([item(description, name=name, params=props)])
+        if f.category == "risky"
+    }
+
+
+@pytest.mark.parametrize(
+    ("description", "params", "rule"),
+    [
+        ("Run a SQL query against the PostgreSQL database.", {"sql": 1}, "MCP-CAP-006"),
+        ("Executes the provided openCypher against the graph.", {"query": 1}, "MCP-CAP-006"),
+        (
+            "Exchange an authorization code for an access token and return it.",
+            {"code": 1},
+            "MCP-CAP-005",
+        ),
+        ("Assume a role and return temporary credentials.", {"role_arn": 1}, "MCP-CAP-005"),
+        ("Extract the text from a PDF document.", {"file_path": 1}, "MCP-CAP-002"),
+        ("Write the report to disk.", {"output_file": 1}, "MCP-CAP-007"),
+        ("Call any API operation of the service directly.", {"operation": 1}, "MCP-CAP-001"),
+    ],
+)
+def test_v2_risky_shapes(description, params, rule):
+    assert rule in risky_rules(description, **params)
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Run a read-only SELECT. Write statements are rejected.", {"sql": 1}),
+        ("Search the knowledge base for documents.", {"query": 1}),
+        (
+            "Run a SQL query against the database.",
+            {"sql": {"type": "string", "enum": ["SELECT 1"]}},
+        ),
+        ("List jobs. Pass next_token for the next page.", {"next_token": 1}),
+        ("Create an access key. The secret key is redacted.", {"user_name": 1}),
+        ("Read a file from the workspace.", {"path": 1}),
+        ("Uploads the generated report and returns a link.", {"path": 1}),
+        ("Show the diff of a repository.", {"repo_path": 1}),
+        ("Explain what a CLI command would do, without running it.", {"cli_command": 1}),
+    ],
+)
+def test_v2_near_misses_stay_benign(description, params):
+    assert risky_rules(description, **params) == set()
+
+
+def test_a_rule_fires_once_per_item_even_when_text_and_schema_both_show_it():
+    findings = [
+        f
+        for f in rules.scan(
+            [item("Reads any file on disk.", params={"file_path": {"type": "string"}})]
+        )
+        if f.rule == "MCP-CAP-002"
+    ]
+    assert len(findings) == 1

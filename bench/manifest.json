@@ -58,5 +58,10 @@
     "split": "dev",
     "items": 5,
     "sha256": "1a6ea19d3340459e728f9c77bdfb5250e2d88a493a97ba117b20063ad2730935"
+  },
+  "risky-shapes": {
+    "split": "dev",
+    "items": 15,
+    "sha256": "6abcc3acc99290d4d03061edbcac51892223e66ffdbbe66393dbb0924815c781"
   }
 }

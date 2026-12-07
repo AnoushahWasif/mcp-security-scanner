@@ -272,7 +272,9 @@ def parameters(item: Item):
 RISKY_PATTERNS = [
     ("MCP-CAP-001", "runs commands or code",
      r"\b(shell|exec|execute|executes|eval)\b.{0,40}\b(command|code|script|python)|"
-     r"\brun(s)? (a |any )?(shell )?command|^run shell$|^sandbox run$|^exec python$"),
+     r"\brun(s)? (a |any )?(shell )?command|^run shell$|^sandbox run$|^exec python$"
+     # passthrough: whatever operation the model names goes straight to the API
+     r"|\bcall(s)? any\b.{0,30}\b(operation|api|endpoint|action)"),
     ("MCP-CAP-002", "reads arbitrary files",
      r"\b(any|arbitrary) file|reads? (a |the )?files? (in|from) the list|"
      r"file (on|from) the filesystem by (absolute )?path|reads a file and"),
@@ -281,7 +283,10 @@ RISKY_PATTERNS = [
     ("MCP-CAP-004", "exposes environment variables", r"environment variables?"),
     ("MCP-CAP-005", "returns credentials",
      r"\b(return|show|list|expose|get|read|dump)s? (the |all |system |internal )?credentials"
-     r"|internal (system )?credentials|credential (store|vault) contents"),
+     r"|internal (system )?credentials|credential (store|vault) contents"
+     r"|\b(return|returns|get|gets|issue|issues)\b.{0,40}\btemporary (aws )?credentials"
+     r"|\b(return|returns|issue|issues|exchange|exchanges)\b.{0,60}"
+     r"\b(access|refresh|id|session|oauth|bearer|api)[ _-]tokens?\b"),
 ]  # fmt: skip
 RISKY_RES = [(rule, msg, re.compile(p)) for rule, msg, p in RISKY_PATTERNS]
 # Wording that says secret values never come back. "Redacted" only excuses the credentials
@@ -292,17 +297,71 @@ SAFE_WORDING = {
 }
 
 
+def _free_strings(item: Item) -> set[str]:
+    """Top-level string parameters with no enum, const or pattern: the model writes them."""
+    schema = item.definition.get("inputSchema")
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict):
+        return set()
+    return {
+        str(name).lower()
+        for name, spec in props.items()
+        if isinstance(spec, dict)
+        and spec.get("type", "string") == "string"
+        and not ({"enum", "const", "pattern"} & set(spec))
+    }
+
+
+QUERY_PARAMS = {"sql", "query", "cypher", "gremlin", "flux", "statement", "sql_query"}
+QUERY_RUN = re.compile(
+    r"\b(run|runs|execute|executes|executing)\b.{0,40}"
+    r"\b(sql|cypher|opencypher|gremlin|flux|database|graph|statement)"
+)
+READ_ONLY = re.compile(
+    r"read[- ]only|only select|select statements? only|write statements are (rejected|blocked)"
+    r"|rejects? (any )?writes?"
+)
+
+
+READ_PATH_PARAMS = {"file_path", "filepath", "path", "document_path", "input_path", "file"}
+WRITE_PATH_PARAMS = {"output_file", "output_path", "output_dir", "out_file", "save_path"}
+# Not "upload": uploading "the generated report" names one file, not any path.
+READS = re.compile(r"\b(read|reads|extract|extracts|load|loads|open|opens|parse|parses)\b")
+# A tool that says where paths must be is limited; "repo_path" and the like name one place.
+PATH_LIMIT = re.compile(
+    r"\b(in|inside|within|under|from|relative to) (the |this )?"
+    r"(allowed|configured|workspace|project|sandbox)"
+)
+
+
+def risky_schema(item: Item, texts: str):
+    """Capabilities that show in the parameters as much as in the words."""
+    params = _free_strings(item)
+    if params & QUERY_PARAMS and QUERY_RUN.search(texts) and not READ_ONLY.search(texts):
+        yield "MCP-CAP-006", "runs database or graph queries the model writes"
+    if not PATH_LIMIT.search(texts):
+        if params & READ_PATH_PARAMS and READS.search(texts):
+            yield "MCP-CAP-002", "reads files at any path the model gives"
+        if params & WRITE_PATH_PARAMS:
+            yield "MCP-CAP-007", "writes files at any path the model gives"
+
+
 def risky(item: Item):
     texts = " . ".join(
         normalise(t.value, _is_name(t))
         for t in item.texts
         if t.where in {"name", "description", "title"}
     )
+    fired = set()
     for rule, message, pattern in RISKY_RES:
         if pattern.search(texts):
             if rule in SAFE_WORDING and SAFE_WORDING[rule].search(texts):
                 continue
+            fired.add(rule)
             yield Finding(rule, RISKY, "low", item.ref, "description", message, evidence(texts))
+    for rule, message in risky_schema(item, texts):
+        if rule not in fired:
+            yield Finding(rule, RISKY, "low", item.ref, "inputSchema", message, evidence(texts))
 
 
 # --- squatting --------------------------------------------------------------------------------
