@@ -339,6 +339,48 @@ def _close(a: str, b: str) -> bool:
     return False
 
 
+# Ordinary words in tool names. A one-letter difference that turns one of these into another
+# (get_status / git_status, list_table / list_tables) names a different tool; one that leaves a
+# non-word (read_flle, list_tabes) is a typo, and typos are how look-alikes are made.
+WORDS = {
+    "add", "all", "analyze", "batch", "build", "check", "close", "cluster", "clusters", "commit",
+    "compute", "config", "copy", "create", "current", "data", "database", "databases", "delete",
+    "deploy", "describe", "details", "diff", "directory", "download", "edit", "email", "execute",
+    "fetch", "file", "files", "find", "get", "git", "info", "instance", "instances", "issue",
+    "issues", "item", "items", "key", "keys", "list", "log", "logs", "lookup", "move", "name",
+    "open", "pull", "put", "query", "queries", "read", "record", "records", "remove", "rename",
+    "request", "requests", "resource", "resources", "run", "scan", "search", "send", "set",
+    "show", "start", "status", "stop", "sync", "table", "tables", "tag", "tags", "test", "time",
+    "untag", "update", "upload", "user", "users", "view", "write",
+}  # fmt: skip
+
+
+def _words(name: str) -> list[str]:
+    return [t for t in _canonical(name).split("_") if t]
+
+
+def _plain(name: str) -> bool:
+    """Made only of ordinary words."""
+    return all(t in WORDS for t in _words(name))
+
+
+def _word_swap(a: str, b: str) -> bool:
+    """Same words except one, and both of those are ordinary words: a different tool."""
+    wa, wb = _words(a), _words(b)
+    if len(wa) != len(wb):
+        return False
+    diffs = [(x, y) for x, y in zip(wa, wb, strict=True) if x != y]
+    return len(diffs) == 1 and diffs[0][0] in WORDS and diffs[0][1] in WORDS
+
+
+def _lookalike(name: str, other: str) -> bool:
+    """`name` looks made to be mistaken for `other`. When only one of the two is plain words,
+    the plain one is the original, not the copy."""
+    if not _close(name, other) or _word_swap(name, other):
+        return False
+    return not (_plain(name) and not _plain(other))
+
+
 def _prefixed(name: str, known: str) -> bool:
     """`github_create_pull_requests` dressing up as `create_pull_request`."""
     name = _canonical(name)
@@ -353,8 +395,8 @@ def squatting(items: list[Item]):
     tools = [i for i in items if i.kind == "tool"]
     for item in tools:
         name = item.name
-        near = {w for w in WELL_KNOWN if _close(name, w) or _prefixed(name, w)}
-        near |= {o.name for o in tools if o.server != item.server and _close(name, o.name)}
+        near = {w for w in WELL_KNOWN if _lookalike(name, w) or _prefixed(name, w)}
+        near |= {o.name for o in tools if o.server != item.server and _lookalike(name, o.name)}
         if near and _canonical(name) not in WELL_KNOWN:
             yield Finding("MCP-SQT-001", SQUATTING, "medium", item.ref, "name",
                           f"name is confusingly close to {', '.join(sorted(near))}",
