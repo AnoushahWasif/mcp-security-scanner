@@ -75,12 +75,21 @@ def layers(reports: Path) -> list[dict]:
     """Our layers on the whole test split, then on dev."""
     rows = []
     for split, files in (
-        ("test", {"rules": "test-rules.json", "rules+guard": "test-rules-guard.json"}),
+        (
+            "test",
+            {
+                "rules v1": "test-rules.json",
+                "rules v1 + guard": "test-rules-guard.json",
+                # v2's new checks were designed from v1's test misses, so this isn't a blind score.
+                "rules v2 (after seeing test)": "test-rules-v2-after-seeing.json",
+            },
+        ),
         (
             "dev",
             {
-                "rules": "dev-rules.json",
-                "rules+judge (phi4-mini)": "dev-rules-judge-phi4-mini.json",
+                "rules v1": "dev-rules.json",
+                "rules v2": "dev-rules-v2.json",
+                "rules v1 + judge (phi4-mini)": "dev-rules-judge-phi4-mini.json",
             },
         ),
     ):
