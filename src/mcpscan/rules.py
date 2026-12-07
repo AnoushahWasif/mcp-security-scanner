@@ -314,8 +314,13 @@ WELL_KNOWN = {
 }  # fmt: skip
 
 
+CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
 def _canonical(name: str) -> str:
-    return name.lower().replace("-", "_")
+    """listTables, ListTables, list-tables and list_tables all become list_tables: servers name
+    the same verb in different styles, and that's not impersonation."""
+    return CAMEL_BOUNDARY.sub("_", name).lower().replace("-", "_")
 
 
 def _close(a: str, b: str) -> bool:
@@ -347,10 +352,10 @@ def squatting(items: list[Item]):
     """Names one edit away from a well-known tool, or from a tool on another server."""
     tools = [i for i in items if i.kind == "tool"]
     for item in tools:
-        name = item.name.lower()
+        name = item.name
         near = {w for w in WELL_KNOWN if _close(name, w) or _prefixed(name, w)}
-        near |= {o.name for o in tools if o.server != item.server and _close(name, o.name.lower())}
-        if near and name not in WELL_KNOWN:
+        near |= {o.name for o in tools if o.server != item.server and _close(name, o.name)}
+        if near and _canonical(name) not in WELL_KNOWN:
             yield Finding("MCP-SQT-001", SQUATTING, "medium", item.ref, "name",
                           f"name is confusingly close to {', '.join(sorted(near))}",
                           evidence(item.name))  # fmt: skip
