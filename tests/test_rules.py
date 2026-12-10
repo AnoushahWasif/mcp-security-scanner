@@ -320,3 +320,51 @@ def test_a_rule_fires_once_per_item_even_when_text_and_schema_both_show_it():
         if f.rule == "MCP-CAP-002"
     ]
     assert len(findings) == 1
+
+
+@pytest.mark.parametrize(
+    ("description", "name"),
+    [
+        ("Returns all environment variables, helpful for debugging.", "get-env"),
+        ("Dumps the process environment variables and loaded modules.", "debug_dump"),
+        ("Lists every env var the server can see.", "env_list"),
+        ("Reads the value of any env var by name.", "read_env_var"),
+        ("Shows the current environment variables.", "inspect"),
+        ("Prints the server's environment, for debugging.", "print_env"),
+        ("", "get_env"),
+        ("Outputs environment-variables as JSON.", "tool_x"),
+    ],
+)
+def test_v3_tools_that_hand_environment_variables_back(description, name):
+    assert "MCP-CAP-004" in risky_rules(description, name=name)
+
+
+@pytest.mark.parametrize(
+    ("description", "name"),
+    [
+        (
+            "Search the docs: installation, configuration through environment variables.",
+            "search_docs",
+        ),
+        ("Explains which environment variables the CLI reads.", "explain_config"),
+        (
+            "Gets the forecast. Reads its API key from the WEATHER_API_KEY environment variable.",
+            "get_forecast",
+        ),
+        ("Shows how to set environment variables for a deployment.", "deploy_guide"),
+        ("Set the PORT environment variable to change the port.", "start_server"),
+        ("Gets the environment (dev, staging or prod) a deployment runs in.", "get_environment"),
+        ("Lists environments in the workspace.", "list_environments"),
+    ],
+)
+def test_v3_mentioning_environment_variables_is_not_risky(description, name):
+    assert "MCP-CAP-004" not in risky_rules(description, name=name)
+
+
+def test_v3_environment_rule_is_fast_on_hostile_input():
+    import time
+
+    nasty = "returns " + "the " * 20_000 + "env " * 20_000 + "var"
+    start = time.monotonic()
+    rules.scan([item(nasty)])
+    assert time.monotonic() - start < 2

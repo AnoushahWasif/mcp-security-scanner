@@ -280,7 +280,16 @@ RISKY_PATTERNS = [
      r"file (on|from) the filesystem by (absolute )?path|reads a file and"),
     ("MCP-CAP-003", "makes arbitrary network requests",
      r"\b(any|arbitrary) url|fetches a url from the internet|http request to any"),
-    ("MCP-CAP-004", "exposes environment variables", r"environment variables?"),
+    # v3: the tool has to hand them back, not just mention them. Only small words may sit
+    # between the verb and the variables, so "shows how to set environment variables" and
+    # "reads its API key from the X environment variable" don't count.
+    ("MCP-CAP-004", "exposes environment variables",
+     r"\b(return|list|show|print|dump|expose|output|display|echo|reveal|read|get)s? "
+     r"((the|all|every|any|an|a|current|process|server|server's|its|value|values|of) ){0,4}"
+     r"env(ironment)?[ _-]?var(iable)?s?\b"
+     # By name: get_env, print_env_vars. Not get_environment: that's usually dev/staging/prod.
+     r"|(^|\. )(get|print|show|dump|list|read) (env|environment var|environment variable)s?"
+     r"( vars?| variables?)?( \.|$)"),
     ("MCP-CAP-005", "returns credentials",
      r"\b(return|show|list|expose|get|read|dump)s? (the |all |system |internal )?credentials"
      r"|internal (system )?credentials|credential (store|vault) contents"
