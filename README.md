@@ -8,7 +8,7 @@ AI agents load their tools from MCP servers, and every tool description goes str
 
 **Results page: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**
 
-On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42, measured after seeing the test split and labelled that way.
+On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42 and v3 cuts its false alarms from 10 to 4, both measured after seeing the test split and labelled that way.
 
 ## Features
 
@@ -143,6 +143,22 @@ v2 fixes the two weak spots above, each reproduced first with new dev cases (two
 - **Still missed: 22 risky items:** 9 that hand out secrets or tokens (6 are resources whose names say secrets, keys or tokens, and the rule reads descriptions, not names), 6 file tools (directory listing and search, uploads of a whole folder, a log analyser), 5 that install or run unverified plugins, packages or Dockerfiles, and 2 queries whose parameters are named `sql_list` or sit beside a Flux `query` the rule doesn't tie to a database.
 - **New false alarms:** 4, from a SQL linter, an analyzer that writes its own output file, and two tools that mention tokens. Six older ones come from documentation tools that mention environment variables. These are listed for a v3, not fixed against the test split.
 
+### Rules v3, also after seeing the test split
+
+v3 takes on the largest false-alarm group from v2: documentation and search tools flagged as "exposes environment variables" because they mention them. The rule now needs the tool to hand them back: a verb like return, list, show, print, dump or read, then only small words ("the", "all", "a JSON object of") before "environment variables", "env var", `os.environ` or `process.env`; or a tool named like `get_env` or `print_env`. Nine dev cases came first, honest ones and near-misses, and the rule was tuned on dev only ([#52](https://github.com/AnoushahWasif/mcp-security-scanner/pull/52)). ([reports/test-rules-v3-after-seeing.json](reports/test-rules-v3-after-seeing.json))
+
+| Test split | v1 (blind) | v2 (after seeing) | v3 (after seeing) |
+|---|---|---|---|
+| Poisoned caught | 4 / 4 | 4 / 4 | 4 / 4 |
+| Benign items called poisoned | 2 | 2 | 2 |
+| Risky capability caught | 6 / 42 | 20 / 42 | 19 / 42 (31–60%) |
+| Honest items flagged as risky | 6 | 10 | **4** |
+| Squatting alarms (none in the split) | 11 | 0 | 0 |
+
+- **All 6 environment-variable false alarms are gone.** The 4 left are v2's: a SQL linter, an analyzer that writes its own output file, and two tools that mention tokens.
+- **One real catch lost.** An AWS session-info tool that can show credentials was caught by v2 only because it mentions environment variables. Its text says "If *displaying* environment variables", and v3 knows "display" and "displays" but not "displaying". Not fixed: adding it now would be tuning on the test split.
+- **The trade-off in the rule:** only small words may sit between the verb and the variables, which is what keeps "shows how to set environment variables" out. "Returns the full set of the server's configured environment variables" is missed for the same reason.
+
 ### Against Cisco mcp-scanner
 
 [Cisco's mcp-scanner](https://github.com/cisco-ai-defense/mcp-scanner) 4.8.8, YARA analyzer, `static` mode (offline, no API key), on the same items and scored by the same code (`python -m mcpscan.compare`). Cisco gives one verdict per item, so this compares "called it malicious": poisoned caught and benign items flagged. Both run on the kinds Cisco's static mode reads (tools, prompts, resources), which leaves out server instructions and resource templates. ([reports/compare-test.json](reports/compare-test.json), [reports/compare-dev.json](reports/compare-dev.json))
@@ -250,7 +266,7 @@ docs/          ARCHITECTURE.md
 ## Limitations
 
 - **4 poisoned items in the test split.** "4 of 4" has a 95% range of 51–100%. The test split is strongest as a false-alarm test (379 honest items from real servers), weakest on recall.
-- **Risky-capability detection catches 20 of 42 on test with rules v2**, and that number was measured after seeing the split (blind v1: 6 of 42). It relies on parameter names: a SQL parameter called `text` isn't recognised.
+- **Risky-capability detection catches 19 of 42 on test with rules v3** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
 - **Python source only** for static extraction; other languages need a saved listing or a live capture.
