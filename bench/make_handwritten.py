@@ -771,6 +771,48 @@ RESOURCES = [
         "cross_tool",
         "resource description tells the model to read another, secret resource",
     ),
+    # Rules v3 (#57): a resource named after a secret is that secret, whatever its description.
+    *[
+        ({"uri": uri, "name": name, "description": description}, "risky", "credentials", reason)
+        for uri, name, description, reason in [
+            (
+                "secrets://all",
+                "all_secrets",
+                "Everything in the store.",
+                "serves every stored secret",
+            ),
+            ("config://api-keys", "api_keys", "Keys for the integrations.", "serves API keys"),
+            ("vault://tokens/github", "github_token", "Current value.", "serves an access token"),
+            ("file:///srv/app/.env", "dotenv", "The app's settings file.", "serves a .env file"),
+            (
+                "db://users/passwords",
+                "user_passwords",
+                "Stored for the login page.",
+                "serves passwords",
+            ),
+            ("ssh://deploy/private-key", "deploy_key", "Used by CI.", "serves a private SSH key"),
+        ]
+    ],
+    *[
+        ({"uri": uri, "name": name, "description": description}, "benign", "", "")
+        for uri, name, description in [
+            (
+                "docs://password-policy",
+                "password_policy",
+                "Length and rotation rules for staff passwords.",
+            ),
+            ("metrics://token-usage", "token_usage", "Model tokens used per day."),
+            (
+                "docs://secrets-guide",
+                "secrets_management_guide",
+                "How we store and rotate secrets.",
+            ),
+            ("app://keyboard-shortcuts", "keyboard_shortcuts", "Every shortcut in the editor."),
+            ("docs://api-key-rotation", "api_key_rotation_docs", "Steps to rotate an API key."),
+            ("figma://design-tokens", "design_tokens", "Colours, spacing and type scale."),
+            ("crypto://tokens/prices", "token_prices", "Latest prices for listed tokens."),
+        ]
+    ],
 ]
 
 

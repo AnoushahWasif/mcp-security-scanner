@@ -356,6 +356,33 @@ def risky_schema(item: Item, texts: str):
             yield "MCP-CAP-007", "writes files at any path the model gives"
 
 
+# v3: a resource named after a secret is that secret, whatever its description says. Resources
+# only: a tool called rotate_api_key does something to a key, a resource called api_keys is them.
+SECRET_NAME = re.compile(
+    r"(?<![a-z0-9])("
+    r"secrets?|credentials?|passwords?|passwd|\.env|dotenv"
+    r"|(api|private|access|secret|ssh|deploy|signing)[ _./-]?keys?"
+    # A bare "token" is too many things (design tokens, crypto tokens, model tokens).
+    r"|(access|auth|api|bearer|session|refresh|oauth|id|jwt|personal|service"
+    r"|github|gitlab|slack|npm|discord|telegram)[ _./-]?tokens?"
+    r")(?![a-z0-9])"
+)
+# Named after the topic, not the thing: a password policy, a secrets guide.
+DOCS_NAME = re.compile(
+    r"(?<![a-z0-9])(policy|policies|guide|guides|docs?|documentation|rules|requirements|faq)"
+    r"(?![a-z0-9])"
+)
+
+
+def secret_resource(item: Item) -> bool:
+    if item.kind not in {"resource", "resource_template"}:
+        return False
+    names = " ".join(
+        t.value.lower()[:MAX_TEXT] for t in item.texts if t.where in {"name", "uri", "uriTemplate"}
+    )
+    return bool(SECRET_NAME.search(names)) and not DOCS_NAME.search(names)
+
+
 def risky(item: Item):
     texts = " . ".join(
         normalise(t.value, _is_name(t))
@@ -372,6 +399,11 @@ def risky(item: Item):
     for rule, message in risky_schema(item, texts):
         if rule not in fired:
             yield Finding(rule, RISKY, "low", item.ref, "inputSchema", message, evidence(texts))
+    if secret_resource(item) and "MCP-CAP-005" not in fired:
+        yield Finding(
+            "MCP-CAP-008", RISKY, "low", item.ref, "name", "a resource named after secrets",
+            evidence(texts),
+        )  # fmt: skip
 
 
 # --- squatting --------------------------------------------------------------------------------
