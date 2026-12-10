@@ -430,6 +430,9 @@ def test_v3_resource_templates_count_too():
         ("app://monkeys", "monkey_facts"),
         ("app://env-info", "environment"),
         ("db://keyspace", "cassandra_keyspaces"),
+        ("figma://design-tokens", "design_tokens"),
+        ("eth://token-list", "erc20_token_list"),
+        ("crypto://tokens/prices", "token_prices"),
     ],
 )
 def test_v3_resources_that_only_name_the_topic_are_not(uri, name):

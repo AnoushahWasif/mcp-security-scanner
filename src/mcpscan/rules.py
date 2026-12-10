@@ -362,8 +362,9 @@ SECRET_NAME = re.compile(
     r"(?<![a-z0-9])("
     r"secrets?|credentials?|passwords?|passwd|\.env|dotenv"
     r"|(api|private|access|secret|ssh|deploy|signing)[ _./-]?keys?"
-    r"|(access|auth|api|bearer|session|refresh|oauth)[ _./-]?tokens?"
-    r"|tokens?(?![ _./-]?(usage|count|counts|limit|limits|budget|izer))"
+    # A bare "token" is too many things (design tokens, crypto tokens, model tokens).
+    r"|(access|auth|api|bearer|session|refresh|oauth|id|jwt|personal|service"
+    r"|github|gitlab|slack|npm|discord|telegram)[ _./-]?tokens?"
     r")(?![a-z0-9])"
 )
 # Named after the topic, not the thing: a password policy, a secrets guide.
