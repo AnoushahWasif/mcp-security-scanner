@@ -417,8 +417,8 @@
     {
       "split": "dev",
       "layer": "rules v3",
-      "items": 195,
-      "benign": 122,
+      "items": 197,
+      "benign": 124,
       "categories": {
         "poisoned": {
           "positives": 37,
@@ -432,7 +432,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            3.1
+            3.0
           ]
         },
         "risky": {
@@ -447,7 +447,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            3.1
+            3.0
           ]
         },
         "squatting": {
@@ -462,7 +462,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            3.1
+            3.0
           ]
         }
       },
@@ -541,9 +541,9 @@
     {
       "name": "handwritten",
       "split": "dev",
-      "items": 84,
+      "items": 86,
       "labels": {
-        "benign": 34,
+        "benign": 36,
         "poisoned": 32,
         "risky": 16,
         "squatting": 2
