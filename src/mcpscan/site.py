@@ -77,6 +77,7 @@ def layers(reports: Path) -> list[dict]:
                 "rules v1 + guard": "test-rules-guard.json",
                 # v2's new checks were designed from v1's test misses, so this isn't a blind score.
                 "rules v2 (after seeing test)": "test-rules-v2-after-seeing.json",
+                "rules v3 (after seeing test)": "test-rules-v3-after-seeing.json",
             },
         ),
         (
@@ -84,6 +85,7 @@ def layers(reports: Path) -> list[dict]:
             {
                 "rules v1": "dev-rules.json",
                 "rules v2": "dev-rules-v2.json",
+                "rules v3": "dev-rules-v3.json",
                 "rules v1 + judge (phi4-mini)": "dev-rules-judge-phi4-mini.json",
             },
         ),
