@@ -50,6 +50,11 @@ export default function Home() {
           flagged as risky from 6 to 10.
         </li>
         <li>
+          Rules v3 stops calling a tool risky for only mentioning environment variables: it has
+          to hand them back. On test that removes 6 of the 10 honest tools flagged as risky, and
+          loses one real catch (19 of 42) that v2 made by accident. Also after seeing test.
+        </li>
+        <li>
           The guard model flags many honest tools on real servers, so it stays off by default.
         </li>
         <li>The dev judge row is from the 146-item dev split, before five cases were added.</li>
