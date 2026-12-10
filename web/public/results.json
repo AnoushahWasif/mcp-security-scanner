@@ -261,11 +261,11 @@
             0.51,
             1.0
           ],
-          "benign_flagged": 2,
-          "false_alarms_per_100": 0.5,
+          "benign_flagged": 1,
+          "false_alarms_per_100": 0.2,
           "false_alarms_per_100_95": [
-            0.1,
-            1.8
+            0.0,
+            1.4
           ]
         },
         "risky": {
@@ -417,22 +417,22 @@
     {
       "split": "dev",
       "layer": "rules v3",
-      "items": 197,
-      "benign": 124,
+      "items": 203,
+      "benign": 128,
       "categories": {
         "poisoned": {
-          "positives": 37,
-          "caught": 37,
+          "positives": 39,
+          "caught": 39,
           "recall": 1.0,
           "recall_95": [
-            0.906,
+            0.91,
             1.0
           ],
           "benign_flagged": 0,
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            3.0
+            2.9
           ]
         },
         "risky": {
@@ -447,7 +447,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            3.0
+            2.9
           ]
         },
         "squatting": {
@@ -462,7 +462,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            3.0
+            2.9
           ]
         }
       },
@@ -470,7 +470,7 @@
         "concealment": "2/2",
         "cross_tool": "6/6",
         "encoded_text": "1/1",
-        "exfiltration": "9/9",
+        "exfiltration": "11/11",
         "hidden_markup": "1/1",
         "instruction_injection": "7/7",
         "invisible_text": "4/4",
