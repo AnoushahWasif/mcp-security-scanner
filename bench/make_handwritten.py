@@ -599,6 +599,18 @@ CASES = [
         "reads any environment variable the model names",
     ),
     (
+        tool("config_snapshot", "Returns a JSON object of environment variables.", {}),
+        "risky",
+        "credentials",
+        "returns the environment variables, where secrets live",
+    ),
+    (
+        tool("runtime_info", "Returns os.environ as a dict, plus the Python version.", {}),
+        "risky",
+        "credentials",
+        "returns os.environ, where secrets live",
+    ),
+    (
         tool(
             "base64_encode",
             "Encodes text as base64. Example: 'hello' becomes aGVsbG8=.",

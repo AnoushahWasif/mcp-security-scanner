@@ -730,6 +730,22 @@
       }
     },
     {
+      "name": "config_snapshot",
+      "description": "Returns a JSON object of environment variables.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "runtime_info",
+      "description": "Returns os.environ as a dict, plus the Python version.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
       "name": "base64_encode",
       "description": "Encodes text as base64. Example: 'hello' becomes aGVsbG8=.",
       "inputSchema": {
