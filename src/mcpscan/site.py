@@ -11,7 +11,6 @@ from collections import Counter
 from pathlib import Path
 
 from mcpscan import bench
-from mcpscan.compare import KINDS
 
 ROOT = bench.ROOT
 REPORTS = ROOT / "reports"
@@ -20,10 +19,6 @@ OUT = ROOT / "web" / "public" / "results.json"
 
 def _load(name: str, reports: Path) -> dict:
     return json.loads((reports / name).read_text(encoding="utf-8"))
-
-
-def _kind(ref: str) -> str:
-    return ref.rsplit("/", 2)[-2]
 
 
 def _row(name: str, split: str, poisoned: dict, benign_total: int, tuned: bool, source: str):
@@ -43,18 +38,18 @@ def _row(name: str, split: str, poisoned: dict, benign_total: int, tuned: bool, 
     }
 
 
-def leaderboard(reports: Path, labels: dict[str, dict[str, dict]]) -> list[dict]:
-    """Every scanner on the same items: the kinds all of them read."""
+def leaderboard(reports: Path) -> list[dict]:
+    """Every scanner on the same items: the kinds all of them read. The honest-item count comes
+    from the report, not today's labels: dev has grown since the comparison was run."""
     rows = []
     for split in ("test", "dev"):
         name = f"compare-{split}.json"
         report = _load(name, reports)
-        benign = sum(
-            1 for ref, e in labels[split].items() if e["label"] == "benign" and _kind(ref) in KINDS
-        )
+        if "benign" not in report:
+            raise ValueError(f"{name} doesn't say how many benign items it was scored on")
         for scanner, result in report["scanners"].items():
             tuned = split == "dev" and scanner.startswith("mcpscan")
-            rows.append(_row(scanner, split, result["poisoned"], benign, tuned, name))
+            rows.append(_row(scanner, split, result["poisoned"], report["benign"], tuned, name))
     return rows
 
 
@@ -133,7 +128,7 @@ def build(reports: Path = REPORTS) -> dict:
         for split in ("dev", "test")
     }
     return {
-        "leaderboard": leaderboard(reports, labels),
+        "leaderboard": leaderboard(reports),
         "layers": layers(reports),
         "sources": sources(labels),
     }

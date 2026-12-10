@@ -100,7 +100,8 @@ def run(split: str, exe: Path) -> dict:
     labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
     ours = [f for f in rules.scan(items) if f.category == "poisoned"]
     theirs = cisco_findings(items, exe)
-    report = {"split": split, "items": len(items), "scanners": {}}
+    benign = sum(1 for i in items if labels[i.ref]["label"] == "benign")
+    report = {"split": split, "items": len(items), "benign": benign, "scanners": {}}
     for name, findings in (("mcpscan rules v1", ours), ("cisco mcp-scanner yara", theirs)):
         scored = evaluate.score(items, labels, findings)
         flagged_refs = {f.ref for f in findings}

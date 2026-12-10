@@ -50,3 +50,22 @@ def test_build_reads_only_from_the_given_reports_folder(tmp_path):
     ):
         (tmp_path / name).write_bytes((site.REPORTS / name).read_bytes())
     assert site.build(tmp_path) == site.build()
+
+
+def test_leaderboard_false_alarm_rates_match_their_counts():
+    # The rate comes from the report and the total is shown next to it: they must agree, or
+    # the "of N" on the page is for different items than the rate.
+    for row in site.build()["leaderboard"]:
+        rate = 100 * row["benign_flagged"] / row["benign_total"]
+        assert round(rate, 1) == row["false_alarms_per_100"], row["scanner"]
+
+
+def test_leaderboard_needs_the_benign_count_from_the_report(tmp_path):
+    import pytest
+
+    for split in ("dev", "test"):
+        report = json.loads((site.REPORTS / f"compare-{split}.json").read_text(encoding="utf-8"))
+        report.pop("benign")
+        (tmp_path / f"compare-{split}.json").write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(ValueError, match="benign"):
+        site.leaderboard(tmp_path)
