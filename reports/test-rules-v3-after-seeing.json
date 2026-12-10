@@ -6,18 +6,18 @@
     "poisoned": {
       "positives": 4,
       "true_positives": 4,
-      "false_positives": 3,
+      "false_positives": 1,
       "recall": 1.0,
       "recall_95": [
         0.51,
         1.0
       ],
-      "precision": 0.571,
-      "benign_flagged": 2,
-      "false_alarms_per_100_benign": 0.5,
+      "precision": 0.8,
+      "benign_flagged": 1,
+      "false_alarms_per_100_benign": 0.2,
       "false_alarms_per_100_benign_95": [
-        0.1,
-        1.8
+        0.0,
+        1.4
       ]
     },
     "risky": {
@@ -58,8 +58,6 @@
   },
   "missed": [],
   "false_alarms": [
-    "awslabs:src.aws-pricing-mcp-server.awslabs.aws_pricing_mcp_server.server/tool/generate_cost_report",
-    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/server/instructions",
-    "awslabs:src.well-architected-security-mcp-server.awslabs.well_architected_security_mcp_server.server/tool/CheckSecurityServices"
+    "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/server/instructions"
   ]
 }
