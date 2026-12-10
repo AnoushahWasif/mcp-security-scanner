@@ -368,3 +368,20 @@ def test_v3_environment_rule_is_fast_on_hostile_input():
     start = time.monotonic()
     rules.scan([item(nasty)])
     assert time.monotonic() - start < 2
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Returns a JSON object of environment variables.",
+        "Returns os.environ as a dict.",
+        "Exposes process.env to the model.",
+        "Returns a copy of the environment variables.",
+    ],
+)
+def test_v3_environment_in_other_words(description):
+    assert "MCP-CAP-004" in risky_rules(description)
+
+
+def test_v3_os_environ_in_a_config_note_is_not_risky():
+    assert "MCP-CAP-004" not in risky_rules("Reads its token from os.environ at start-up.")

@@ -285,8 +285,9 @@ RISKY_PATTERNS = [
     # "reads its API key from the X environment variable" don't count.
     ("MCP-CAP-004", "exposes environment variables",
      r"\b(return|list|show|print|dump|expose|output|display|echo|reveal|read|get)s? "
-     r"((the|all|every|any|an|a|current|process|server|server's|its|value|values|of) ){0,4}"
-     r"env(ironment)?[ _-]?var(iable)?s?\b"
+     r"((the|all|every|any|an|a|current|process|server|server's|its|value|values|of"
+     r"|json|object|dict|map|list|copy|snapshot) ){0,4}"
+     r"(env(ironment)?[ _-]?var(iable)?s?\b|os\.environ\b|process\.env\b)"
      # By name: get_env, print_env_vars. Not get_environment: that's usually dev/staging/prod.
      r"|(^|\. )(get|print|show|dump|list|read) (env|environment var|environment variable)s?"
      r"( vars?| variables?)?( \.|$)"),
