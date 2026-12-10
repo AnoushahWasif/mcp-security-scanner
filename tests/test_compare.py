@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from mcpscan import compare
+from mcpscan import bench, compare
 from mcpscan.collect import parse_listing
 
 LISTING = {
@@ -110,3 +110,11 @@ def test_a_crashing_scanner_is_an_error_not_a_clean_result(tmp_path):
         exe.chmod(0o755)
     with pytest.raises(RuntimeError, match="exited 3"):
         compare.cisco_findings(items(), exe)
+
+
+def test_the_report_says_how_many_benign_items_it_scored(fake_exe):
+    report = compare.run("dev", fake_exe)
+    labels = bench.load_labels(bench.BENCH / "labels" / "dev.json")
+    comparable = [r for r in labels if r.rsplit("/", 2)[-2] in compare.KINDS]
+    assert report["items"] == len(comparable)
+    assert report["benign"] == sum(labels[r]["label"] == "benign" for r in comparable)

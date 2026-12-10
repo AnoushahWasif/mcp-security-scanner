@@ -52,7 +52,7 @@
         1.0
       ],
       "benign_flagged": 0,
-      "benign_total": 112,
+      "benign_total": 93,
       "false_alarms_per_100": 0.0,
       "false_alarms_per_100_95": [
         0.0,
@@ -72,7 +72,7 @@
         0.342
       ],
       "benign_flagged": 4,
-      "benign_total": 112,
+      "benign_total": 93,
       "false_alarms_per_100": 4.3,
       "false_alarms_per_100_95": [
         1.7,

@@ -1,6 +1,7 @@
 {
   "split": "dev",
   "items": 145,
+  "benign": 93,
   "scanners": {
     "mcpscan rules v1": {
       "poisoned": {
