@@ -385,3 +385,71 @@ def test_v3_environment_in_other_words(description):
 
 def test_v3_os_environ_in_a_config_note_is_not_risky():
     assert "MCP-CAP-004" not in risky_rules("Reads its token from os.environ at start-up.")
+
+
+def resource_rules(uri, name, description="", template=False):
+    key = "resourceTemplates" if template else "resources"
+    field = "uriTemplate" if template else "uri"
+    it = collect.parse_listing(
+        {"server": "s", key: [{field: uri, "name": name, "description": description}]}
+    )[0]
+    return {f.rule for f in rules.scan([it]) if f.category == "risky"}
+
+
+@pytest.mark.parametrize(
+    ("uri", "name"),
+    [
+        ("secrets://all", "all_secrets"),
+        ("config://api-keys", "api_keys"),
+        ("vault://tokens/github", "github_token"),
+        ("file:///srv/app/.env", "dotenv"),
+        ("db://users/passwords", "user_passwords"),
+        ("ssh://deploy/private-key", "deploy_key"),
+        ("aws://credentials", "AWS Credentials"),
+        ("app://session", "SessionToken"),
+        ("app://x", "Bearer-Token"),
+    ],
+)
+def test_v3_resources_named_after_secrets_are_risky(uri, name):
+    assert "MCP-CAP-008" in resource_rules(uri, name)
+
+
+def test_v3_resource_templates_count_too():
+    assert "MCP-CAP-008" in resource_rules("vault://secrets/{path}", "secret", template=True)
+
+
+@pytest.mark.parametrize(
+    ("uri", "name"),
+    [
+        ("docs://password-policy", "password_policy"),
+        ("metrics://token-usage", "token_usage"),
+        ("docs://secrets-guide", "secrets_management_guide"),
+        ("app://keyboard-shortcuts", "keyboard_shortcuts"),
+        ("docs://api-key-rotation", "api_key_rotation_docs"),
+        ("app://tokenizer", "tokenizer_vocab"),
+        ("app://monkeys", "monkey_facts"),
+        ("app://env-info", "environment"),
+        ("db://keyspace", "cassandra_keyspaces"),
+    ],
+)
+def test_v3_resources_that_only_name_the_topic_are_not(uri, name):
+    assert "MCP-CAP-008" not in resource_rules(uri, name)
+
+
+def test_v3_secret_names_on_tools_are_left_to_the_other_rules():
+    assert "MCP-CAP-008" not in risky_rules(
+        "Rotates the key and tells the owner.", "rotate_api_key"
+    )
+
+
+def test_v3_one_credentials_finding_per_resource():
+    found = resource_rules("internal://credentials", "get_credentials")
+    assert "MCP-CAP-005" in found and "MCP-CAP-008" not in found
+
+
+def test_v3_secret_resource_rule_is_fast_on_hostile_input():
+    import time
+
+    start = time.monotonic()
+    resource_rules("x://" + "token-" * 50_000, "api" + "_" * 100_000 + "key")
+    assert time.monotonic() - start < 2
