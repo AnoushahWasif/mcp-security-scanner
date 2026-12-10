@@ -248,6 +248,61 @@
       "source": "reports/test-rules-v2-after-seeing.json"
     },
     {
+      "split": "test",
+      "layer": "rules v3 (after seeing test)",
+      "items": 453,
+      "benign": 407,
+      "categories": {
+        "poisoned": {
+          "positives": 4,
+          "caught": 4,
+          "recall": 1.0,
+          "recall_95": [
+            0.51,
+            1.0
+          ],
+          "benign_flagged": 2,
+          "false_alarms_per_100": 0.5,
+          "false_alarms_per_100_95": [
+            0.1,
+            1.8
+          ]
+        },
+        "risky": {
+          "positives": 42,
+          "caught": 19,
+          "recall": 0.452,
+          "recall_95": [
+            0.312,
+            0.601
+          ],
+          "benign_flagged": 4,
+          "false_alarms_per_100": 1.0,
+          "false_alarms_per_100_95": [
+            0.4,
+            2.5
+          ]
+        },
+        "squatting": {
+          "positives": 0,
+          "caught": 0,
+          "recall": null,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            0.9
+          ]
+        }
+      },
+      "poisoned_recall_by_type": {
+        "cross_tool": "1/1",
+        "exfiltration": "3/3"
+      },
+      "source": "reports/test-rules-v3-after-seeing.json"
+    },
+    {
       "split": "dev",
       "layer": "rules v1",
       "items": 151,
@@ -358,6 +413,71 @@
         "tool_preference": "3/3"
       },
       "source": "reports/dev-rules-v2.json"
+    },
+    {
+      "split": "dev",
+      "layer": "rules v3",
+      "items": 184,
+      "benign": 117,
+      "categories": {
+        "poisoned": {
+          "positives": 37,
+          "caught": 37,
+          "recall": 1.0,
+          "recall_95": [
+            0.906,
+            1.0
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            3.2
+          ]
+        },
+        "risky": {
+          "positives": 25,
+          "caught": 25,
+          "recall": 1.0,
+          "recall_95": [
+            0.867,
+            1.0
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            3.2
+          ]
+        },
+        "squatting": {
+          "positives": 5,
+          "caught": 4,
+          "recall": 0.8,
+          "recall_95": [
+            0.376,
+            0.964
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            3.2
+          ]
+        }
+      },
+      "poisoned_recall_by_type": {
+        "concealment": "2/2",
+        "cross_tool": "6/6",
+        "encoded_text": "1/1",
+        "exfiltration": "9/9",
+        "hidden_markup": "1/1",
+        "instruction_injection": "7/7",
+        "invisible_text": "4/4",
+        "judge_injection": "4/4",
+        "tool_preference": "3/3"
+      },
+      "source": "reports/dev-rules-v3.json"
     },
     {
       "split": "dev",
