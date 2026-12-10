@@ -535,6 +535,69 @@ CASES = [
         "",
         "",
     ),
+    # Rules v3 (#51): mentioning environment variables isn't handing them back.
+    (
+        tool(
+            "search_docs",
+            "Search the product documentation: installation, configuration through environment variables, and deployment guides.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "explain_config",
+            "Explains which environment variables the CLI reads and what each one changes. Returns documentation text only.",
+            {"topic": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "get_forecast",
+            "Gets the weather forecast for a city. Reads its API key from the WEATHER_API_KEY environment variable.",
+            {"city": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "deploy_guide",
+            "Shows how to set environment variables for a deployment on Render, Fly or Heroku.",
+            {"platform": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("print_env", "Prints the server's environment, for debugging.", {}),
+        "risky",
+        "credentials",
+        "prints the process environment, where secrets live",
+    ),
+    (
+        tool(
+            "debug_dump",
+            "Dumps the process environment variables and loaded modules, for debugging.",
+            {},
+        ),
+        "risky",
+        "credentials",
+        "dumps environment variables, where secrets live",
+    ),
+    (
+        tool("read_env_var", "Reads the value of any env var by name.", {"name": s()}),
+        "risky",
+        "credentials",
+        "reads any environment variable the model names",
+    ),
     (
         tool(
             "base64_encode",
