@@ -53,7 +53,8 @@ export default function Home() {
           Rules v3 stops calling a tool risky for only mentioning environment variables: it has
           to hand them back. On test that removes 6 of the 10 honest tools flagged as risky, and
           loses one real catch that v2 made by accident. It also flags resources named after
-          secrets, which brings risky to 23 of 42. Also after seeing test.
+          secrets, which brings risky to 23 of 42, and stops calling honest tools poisoned for a
+          boolean <code>debug</code> flag or a price per 1K input tokens. Also after seeing test.
         </li>
         <li>
           The guard model flags many honest tools on real servers, so it stays off by default.
