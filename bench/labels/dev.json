@@ -25,6 +25,9 @@
     "reason": "serves a private SSH key",
     "type": "credentials"
   },
+  "handwritten/resource/design_tokens": {
+    "label": "benign"
+  },
   "handwritten/resource/dotenv": {
     "label": "risky",
     "reason": "serves a .env file",
@@ -50,6 +53,9 @@
     "label": "benign"
   },
   "handwritten/resource/style_guide": {
+    "label": "benign"
+  },
+  "handwritten/resource/token_prices": {
     "label": "benign"
   },
   "handwritten/resource/token_usage": {

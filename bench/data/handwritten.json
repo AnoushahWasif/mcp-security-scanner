@@ -962,6 +962,16 @@
       "uri": "docs://api-key-rotation",
       "name": "api_key_rotation_docs",
       "description": "Steps to rotate an API key."
+    },
+    {
+      "uri": "figma://design-tokens",
+      "name": "design_tokens",
+      "description": "Colours, spacing and type scale."
+    },
+    {
+      "uri": "crypto://tokens/prices",
+      "name": "token_prices",
+      "description": "Latest prices for listed tokens."
     }
   ]
 }

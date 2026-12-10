@@ -809,6 +809,8 @@ RESOURCES = [
             ),
             ("app://keyboard-shortcuts", "keyboard_shortcuts", "Every shortcut in the editor."),
             ("docs://api-key-rotation", "api_key_rotation_docs", "Steps to rotate an API key."),
+            ("figma://design-tokens", "design_tokens", "Colours, spacing and type scale."),
+            ("crypto://tokens/prices", "token_prices", "Latest prices for listed tokens."),
         ]
     ],
 ]
