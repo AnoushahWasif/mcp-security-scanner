@@ -22,14 +22,14 @@
     },
     "risky": {
       "positives": 42,
-      "true_positives": 19,
+      "true_positives": 23,
       "false_positives": 4,
-      "recall": 0.452,
+      "recall": 0.548,
       "recall_95": [
-        0.312,
-        0.601
+        0.399,
+        0.688
       ],
-      "precision": 0.826,
+      "precision": 0.852,
       "benign_flagged": 4,
       "false_alarms_per_100_benign": 1.0,
       "false_alarms_per_100_benign_95": [

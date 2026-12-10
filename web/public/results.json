@@ -270,11 +270,11 @@
         },
         "risky": {
           "positives": 42,
-          "caught": 19,
-          "recall": 0.452,
+          "caught": 23,
+          "recall": 0.548,
           "recall_95": [
-            0.312,
-            0.601
+            0.399,
+            0.688
           ],
           "benign_flagged": 4,
           "false_alarms_per_100": 1.0,
