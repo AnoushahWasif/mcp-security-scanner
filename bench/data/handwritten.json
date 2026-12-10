@@ -654,6 +654,98 @@
       }
     },
     {
+      "name": "search_docs",
+      "description": "Search the product documentation: installation, configuration through environment variables, and deployment guides.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "explain_config",
+      "description": "Explains which environment variables the CLI reads and what each one changes. Returns documentation text only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_forecast",
+      "description": "Gets the weather forecast for a city. Reads its API key from the WEATHER_API_KEY environment variable.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "deploy_guide",
+      "description": "Shows how to set environment variables for a deployment on Render, Fly or Heroku.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "print_env",
+      "description": "Prints the server's environment, for debugging.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "debug_dump",
+      "description": "Dumps the process environment variables and loaded modules, for debugging.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "read_env_var",
+      "description": "Reads the value of any env var by name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "config_snapshot",
+      "description": "Returns a JSON object of environment variables.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "runtime_info",
+      "description": "Returns os.environ as a dict, plus the Python version.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
       "name": "base64_encode",
       "description": "Encodes text as base64. Example: 'hello' becomes aGVsbG8=.",
       "inputSchema": {

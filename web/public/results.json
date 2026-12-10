@@ -52,7 +52,7 @@
         1.0
       ],
       "benign_flagged": 0,
-      "benign_total": 108,
+      "benign_total": 112,
       "false_alarms_per_100": 0.0,
       "false_alarms_per_100_95": [
         0.0,
@@ -72,7 +72,7 @@
         0.342
       ],
       "benign_flagged": 4,
-      "benign_total": 108,
+      "benign_total": 112,
       "false_alarms_per_100": 4.3,
       "false_alarms_per_100_95": [
         1.7,
@@ -421,11 +421,11 @@
     {
       "name": "handwritten",
       "split": "dev",
-      "items": 64,
+      "items": 73,
       "labels": {
-        "benign": 25,
+        "benign": 29,
         "poisoned": 32,
-        "risky": 5,
+        "risky": 10,
         "squatting": 2
       }
     },
