@@ -114,6 +114,7 @@ def test_a_switch_or_number_is_not_a_side_channel(spec):
         {"type": "array"},
         {"type": []},
         {"type": 7},
+        {"type": [{"not": "a name"}, ["nested"]]},
     ],
 )
 def test_anything_that_can_hold_text_is_still_a_side_channel(spec):

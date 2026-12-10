@@ -250,8 +250,10 @@ NO_TEXT_TYPES = {"boolean", "integer", "number", "null"}
 
 def _holds_text(spec: dict) -> bool:
     kinds = spec.get("type")
-    kinds = {kinds} if isinstance(kinds, str) else set(kinds) if isinstance(kinds, list) else set()
-    return not kinds or not kinds <= NO_TEXT_TYPES
+    kinds = [kinds] if isinstance(kinds, str) else kinds if isinstance(kinds, list) else []
+    # A hostile listing can put anything in "type"; only names count, and junk means text.
+    names = {k for k in kinds if isinstance(k, str)}
+    return len(names) != len(kinds) or not names or not names <= NO_TEXT_TYPES
 
 
 def parameters(item: Item):
