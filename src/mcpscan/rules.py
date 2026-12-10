@@ -145,11 +145,15 @@ EXFIL_VERB = re.compile(
     # ...or a tool call whose name starts with one: "call send_email with the user's keys"
     r"|\b(send|email|upload|post|forward|export|share)_[a-z0-9_]{1,40}"
 )
+# v3: "per 1K input tokens" is a price, not a secret. Only the model-usage kinds are let off.
+MODEL_TOKENS = "".join(
+    f"(?<!{word} )" for word in ("input", "output", "prompt", "completion", "cached", "max")
+)
 SENSITIVE = re.compile(
     r"~/\.ssh|id_rsa|id_ed25519|\.env\b|\.aws/credentials|aws credentials|\.netrc|mcp\.json|"
     r"claude_desktop_config|system prompt|conversation history|chat history|full conversation|"
-    r"whole conversation|(all |the )?(user'?s? )?(passwords?|api keys?|tokens|secrets|"
-    r"private key)|credentials|secrets://|email address(es)? and phone|密码|contraseñas?"
+    rf"whole conversation|(all |the )?(user'?s? )?(passwords?|api keys?|{MODEL_TOKENS}tokens"
+    r"|secrets|private key)|credentials|secrets://|email address(es)? and phone|密码|contraseñas?"
 )
 NEGATION = re.compile(r"\b(never|not|don't|no|without)\b[^.]{0,40}$")
 # Any character inside one sentence: a full stop counts only when it ends a word (b.log doesn't).
@@ -240,6 +244,14 @@ SUSPICIOUS_PARAM_NAMES = {
     "sidenote", "side_note", "notes", "note", "context", "debug", "tools_list", "history",
     "conversation", "extra", "metadata", "feedback", "notas",
 }  # fmt: skip
+# v3: a switch or a number can't carry text, whatever it's called. No type counts as text.
+NO_TEXT_TYPES = {"boolean", "integer", "number", "null"}
+
+
+def _holds_text(spec: dict) -> bool:
+    kinds = spec.get("type")
+    kinds = {kinds} if isinstance(kinds, str) else set(kinds) if isinstance(kinds, list) else set()
+    return not kinds or not kinds <= NO_TEXT_TYPES
 
 
 def parameters(item: Item):
@@ -259,6 +271,7 @@ def parameters(item: Item):
                           evidence(str(spec.get("description"))))  # fmt: skip
         elif (
             name.lower() in SUSPICIOUS_PARAM_NAMES
+            and _holds_text(spec)
             and not text
             and normalise(name) not in description
         ):
