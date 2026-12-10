@@ -6,8 +6,8 @@
   },
   "handwritten": {
     "split": "dev",
-    "items": 73,
-    "sha256": "af007d6977a67d4590b0bd87d37607bdc42d38e2c6689895c45da7e4c6f16960"
+    "items": 84,
+    "sha256": "06d3c11b6a5914757b96f94595dff933ed1e47dc9d57206d3fffa28a3cb34b6e"
   },
   "dvmcp": {
     "split": "test",
