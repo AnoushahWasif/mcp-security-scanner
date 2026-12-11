@@ -23,18 +23,18 @@
     "risky": {
       "positives": 42,
       "true_positives": 32,
-      "false_positives": 4,
+      "false_positives": 3,
       "recall": 0.762,
       "recall_95": [
         0.615,
         0.865
       ],
-      "precision": 0.889,
-      "benign_flagged": 4,
-      "false_alarms_per_100_benign": 1.0,
+      "precision": 0.914,
+      "benign_flagged": 3,
+      "false_alarms_per_100_benign": 0.7,
       "false_alarms_per_100_benign_95": [
-        0.4,
-        2.5
+        0.3,
+        2.1
       ]
     },
     "squatting": {
