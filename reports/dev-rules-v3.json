@@ -1,8 +1,8 @@
 {
   "layers": "rules",
   "score": {
-    "items": 213,
-    "benign": 134,
+    "items": 215,
+    "benign": 136,
     "poisoned": {
       "positives": 39,
       "true_positives": 39,
@@ -17,7 +17,7 @@
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [
         0.0,
-        2.8
+        2.7
       ]
     },
     "risky": {
@@ -34,7 +34,7 @@
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [
         0.0,
-        2.8
+        2.7
       ]
     },
     "squatting": {
@@ -51,7 +51,7 @@
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [
         0.0,
-        2.8
+        2.7
       ]
     },
     "poisoned_recall_by_type": {

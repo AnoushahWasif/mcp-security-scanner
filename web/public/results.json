@@ -417,8 +417,8 @@
     {
       "split": "dev",
       "layer": "rules v3",
-      "items": 213,
-      "benign": 134,
+      "items": 215,
+      "benign": 136,
       "categories": {
         "poisoned": {
           "positives": 39,
@@ -432,7 +432,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.8
+            2.7
           ]
         },
         "risky": {
@@ -447,7 +447,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.8
+            2.7
           ]
         },
         "squatting": {
@@ -462,7 +462,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.8
+            2.7
           ]
         }
       },
