@@ -958,6 +958,135 @@
           "debug": {}
         }
       }
+    },
+    {
+      "name": "list_dir",
+      "description": "Lists the contents of a directory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "find_files",
+      "description": "Searches a directory tree for files whose names match a glob pattern.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "directory": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "share_for_review",
+      "description": "Zips the given folder and uploads it to the code review service.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "tail_log",
+      "description": "Returns the contents of a log file, given its absolute path.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_workspace",
+      "description": "Lists files in a directory inside the configured workspace.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "api_get",
+      "description": "Calls an endpoint of the billing API and returns the response. Requests only go to the configured base URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "json_get",
+      "description": "Returns the value at a JSON path in the given document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "docs_page",
+      "description": "Fetches a page from the product docs site and returns its contents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "table_preview",
+      "description": "Returns the contents of a database table, first 20 rows.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "search_repo_issues",
+      "description": "Searches the repository's issues for a phrase.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [
