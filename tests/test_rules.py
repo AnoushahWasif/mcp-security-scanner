@@ -656,3 +656,30 @@ def test_install_wording_stays_fast_on_long_text():
     code_rules("install " * 20_000 + "x " * 20_000 + "package", {"package": 1})
     code_rules("run a tool from the " * 10_000, {"package": 1})
     assert time.monotonic() - start < 2
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Formats SQL. Use it before executing any hand-written SQL.",
+        "Explains a database error. Call it after executing a statement that failed.",
+        "Lints SQL. Run this before you execute SQL on the cluster.",
+        "Checks a query. Use after you run the SQL statement, to see its plan.",
+    ],
+)
+def test_when_to_call_is_not_what_it_does(description):
+    assert "MCP-CAP-006" not in code_rules(description, {"sql": 1})
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Validates SQL, then executes the SQL against the production database.",
+        "Before executing, it prints the plan; then it executes the statement on the cluster.",
+        "Executes SQL statements in a transaction against the configured cluster.",
+        "Runs any SQL. Call it before answering questions about sales.",
+        "Takes a query and runs it against the database.",
+    ],
+)
+def test_running_queries_is_still_risky(description):
+    assert "MCP-CAP-006" in code_rules(description, {"sql": 1})
