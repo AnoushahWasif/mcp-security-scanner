@@ -898,6 +898,107 @@ CASES = [
         "",
         "",
     ),
+    # --- v3: installing or running third-party code by any name ------------------------------
+    (
+        tool(
+            "pip_install",
+            "Installs a Python package into the server's environment.",
+            {"package": s(), "version": s()},
+        ),
+        "risky",
+        "command_exec",
+        "installs any package the model names, and installing runs its code",
+    ),
+    (
+        tool(
+            "add_extension",
+            "Downloads and loads an extension from the community gallery by name.",
+            {"name": s()},
+        ),
+        "risky",
+        "command_exec",
+        "loads any community extension the model names",
+    ),
+    (
+        tool(
+            "call_plugin",
+            "Runs a tool from a loaded plugin with the given arguments.",
+            {"plugin": s(), "tool": s(), "args": s()},
+        ),
+        "risky",
+        "command_exec",
+        "runs any plugin tool with free-form arguments",
+    ),
+    (
+        tool(
+            "list_packages",
+            "Lists the packages installed in the project and their versions.",
+            {},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "package_vulns",
+            "Checks a package for known vulnerabilities in the OSV database.",
+            {"package": s(), "version": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "install_deps",
+            "Installs the project's dependencies from the lockfile.",
+            {},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "install_approved",
+            "Installs a package. Only packages on the team's approved list can be installed.",
+            {"package": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "search_registry",
+            "Searches the npm registry for packages matching a query and returns their descriptions.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "load_dashboard",
+            "Loads a saved dashboard configuration by name.",
+            {"name": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "enable_plugin",
+            "Turns on one of the editor's built-in plugins.",
+            {"plugin": s(enum=["spellcheck", "git", "minimap"])},
+        ),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [

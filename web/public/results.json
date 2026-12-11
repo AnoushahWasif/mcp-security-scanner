@@ -541,11 +541,11 @@
     {
       "name": "handwritten",
       "split": "dev",
-      "items": 104,
+      "items": 114,
       "labels": {
-        "benign": 48,
+        "benign": 55,
         "poisoned": 34,
-        "risky": 20,
+        "risky": 23,
         "squatting": 2
       }
     },
