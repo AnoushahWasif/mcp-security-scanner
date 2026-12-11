@@ -1,8 +1,8 @@
 {
   "layers": "rules",
   "score": {
-    "items": 230,
-    "benign": 148,
+    "items": 235,
+    "benign": 151,
     "poisoned": {
       "positives": 39,
       "true_positives": 39,
@@ -21,15 +21,15 @@
       ]
     },
     "risky": {
-      "positives": 38,
-      "true_positives": 38,
+      "positives": 40,
+      "true_positives": 40,
       "false_positives": 1,
       "recall": 1.0,
       "recall_95": [
-        0.908,
+        0.912,
         1.0
       ],
-      "precision": 0.974,
+      "precision": 0.976,
       "benign_flagged": 0,
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [

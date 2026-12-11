@@ -344,8 +344,11 @@ def _param_names(item: Item) -> set[str]:
 
 
 QUERY_PARAMS = {"sql", "query", "cypher", "gremlin", "flux", "statement", "sql_query"}
+# v3: "before executing any SQL" says when to call the tool, not what it does.
+WHEN_CLAUSE = "".join(f"(?<!{w} )" for w in ("before", "after", "before you", "after you"))
 QUERY_RUN = re.compile(
-    r"\b(run|runs|execute|executes|executing)\b.{0,40}"
+    # "Run this before ..." is about running the tool itself.
+    rf"{WHEN_CLAUSE}\b(run|runs|execute|executes|executing)\b(?! this\b).{{0,40}}"
     r"\b(sql|cypher|opencypher|gremlin|flux|database|graph|statement)"
 )
 READ_ONLY = re.compile(
