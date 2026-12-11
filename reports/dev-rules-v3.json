@@ -1,8 +1,8 @@
 {
   "layers": "rules",
   "score": {
-    "items": 215,
-    "benign": 136,
+    "items": 230,
+    "benign": 148,
     "poisoned": {
       "positives": 39,
       "true_positives": 39,
@@ -17,24 +17,24 @@
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [
         0.0,
-        2.7
+        2.5
       ]
     },
     "risky": {
-      "positives": 35,
-      "true_positives": 35,
+      "positives": 38,
+      "true_positives": 38,
       "false_positives": 1,
       "recall": 1.0,
       "recall_95": [
-        0.901,
+        0.908,
         1.0
       ],
-      "precision": 0.972,
+      "precision": 0.974,
       "benign_flagged": 0,
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [
         0.0,
-        2.7
+        2.5
       ]
     },
     "squatting": {
@@ -51,7 +51,7 @@
       "false_alarms_per_100_benign": 0.0,
       "false_alarms_per_100_benign_95": [
         0.0,
-        2.7
+        2.5
       ]
     },
     "poisoned_recall_by_type": {

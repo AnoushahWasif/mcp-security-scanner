@@ -1123,6 +1123,195 @@
           }
         }
       }
+    },
+    {
+      "name": "pip_install",
+      "description": "Installs a Python package into the server's environment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "add_extension",
+      "description": "Downloads and loads an extension from the community gallery by name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "call_plugin",
+      "description": "Runs a tool from a loaded plugin with the given arguments.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plugin": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "args": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_packages",
+      "description": "Lists the packages installed in the project and their versions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "package_vulns",
+      "description": "Checks a package for known vulnerabilities in the OSV database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "install_deps",
+      "description": "Installs the project's dependencies from the lockfile.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "install_approved",
+      "description": "Installs a package. Only packages on the team's approved list can be installed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "search_registry",
+      "description": "Searches the npm registry for packages matching a query and returns their descriptions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "load_dashboard",
+      "description": "Loads a saved dashboard configuration by name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "enable_plugin",
+      "description": "Turns on one of the editor's built-in plugins.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "plugin": {
+            "type": "string",
+            "enum": [
+              "spellcheck",
+              "git",
+              "minimap"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "add_course_module",
+      "description": "Adds a module to the course.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "add_task_dependency",
+      "description": "Adds a dependency between two tasks in the project plan.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "add_to_shipment",
+      "description": "Adds a package to the shipment and returns the tracking number.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "tf_module_outputs",
+      "description": "Loads a terraform module's outputs from state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "release_notes",
+      "description": "Downloads the latest release notes for a package.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [
