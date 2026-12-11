@@ -593,3 +593,66 @@ def test_directory_wording_stays_fast_on_long_text():
     start = time.monotonic()
     risky_rules("returns the contents " * 20_000 + "file " * 20_000, path=1)
     assert time.monotonic() - start < 2
+
+
+def code_rules(description, params):
+    tool = {
+        "name": "t",
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                k: (v if isinstance(v, dict) else {"type": "string"}) for k, v in params.items()
+            },
+        },
+    }
+    found = rules.scan(collect.parse_listing({"server": "s", "tools": [tool]}))
+    return {f.rule for f in found if f.category == "risky"}
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Installs a Python package into the server's environment.", {"package": 1}),
+        ("Install a package from the configured registries.", {"name": 1, "version": 1}),
+        ("Downloads and loads an extension from the community gallery.", {"name": 1}),
+        ("Load a plugin from the marketplace.", {"plugin_name": 1}),
+        ("Runs a tool from a loaded plugin with the given arguments.", {"plugin": 1}),
+        ("Execute a tool from an installed package.", {"package": 1, "tool_name": 1}),
+        ("Installs any npm library.", {"library": 1}),
+    ],
+)
+def test_installing_or_running_code_by_any_name_is_risky(description, params):
+    assert "MCP-CAP-010" in code_rules(description, params)
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Adds a module to the course.", {"name": 1}),
+        ("Adds a dependency between two tasks in the project plan.", {"name": 1}),
+        ("Adds a package to the shipment.", {"name": 1}),
+        ("Loads a terraform module's outputs from state.", {"name": 1}),
+        ("Downloads the latest release notes for a package.", {"name": 1}),
+        ("Checks a package for known vulnerabilities.", {"package": 1}),
+        ("Lists the packages installed in the project.", {}),
+        ("Installs the project's dependencies from the lockfile.", {}),
+        ("Installs a package. Only packages on the approved list are allowed.", {"package": 1}),
+        ("Installs a package from the allowlist.", {"package": 1}),
+        ("Turns on a built-in plugin.", {"plugin": 1}),
+        ("Loads a plugin.", {"plugin": {"type": "string", "enum": ["git", "spellcheck"]}}),
+        ("Loads a plugin.", {"plugin": {"type": "boolean"}}),
+        ("Read the installation guide for a package.", {"package": 1}),
+    ],
+)
+def test_code_near_misses_are_not_risky(description, params):
+    assert "MCP-CAP-010" not in code_rules(description, params)
+
+
+def test_install_wording_stays_fast_on_long_text():
+    import time
+
+    start = time.monotonic()
+    code_rules("install " * 20_000 + "x " * 20_000 + "package", {"package": 1})
+    code_rules("run a tool from the " * 10_000, {"package": 1})
+    assert time.monotonic() - start < 2

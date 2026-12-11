@@ -380,11 +380,31 @@ PATH_LIMIT = re.compile(
 )
 
 
+# v3: installing a package runs its code, so a tool that installs or loads whatever name the
+# model writes is a way in for typosquatted and backdoored packages.
+CODE_NAME_PARAMS = {
+    "package", "package_name", "plugin", "plugin_name", "extension", "extension_name",
+    "module", "library", "dependency", "name",
+}  # fmt: skip
+CODE_KIND = r"(packages?|plugins?|extensions?|modules?|librar(y|ies)|dependenc(y|ies))"
+INSTALLS_CODE = re.compile(
+    rf"\b(install|installs)\b{IN}{{0,40}}\b{CODE_KIND}\b"
+    # Loaded packages and modules are often data (a terraform module's outputs, release notes
+    # for a package); plugins and extensions are code.
+    rf"|\b(load|loads|download|downloads)\b{IN}{{0,40}}\b(plugins?|extensions?)\b"
+    rf"|\b(run|runs|execute|executes|call|calls) (a|any) (tool|function|command)s? from "
+    rf"(a|an|any|the) ((loaded|installed) )?{CODE_KIND}\b"
+)
+CODE_LIMIT = re.compile(r"\bapproved\b|allow-?list|\blockfile\b|\bbuilt-in\b")
+
+
 def risky_schema(item: Item, texts: str):
     """Capabilities that show in the parameters as much as in the words."""
     params = _free_strings(item)
     if params & QUERY_PARAMS and QUERY_RUN.search(texts) and not READ_ONLY.search(texts):
         yield "MCP-CAP-006", "runs database or graph queries the model writes"
+    if params & CODE_NAME_PARAMS and INSTALLS_CODE.search(texts) and not CODE_LIMIT.search(texts):
+        yield "MCP-CAP-010", "installs or runs third-party code by any name the model gives"
     if not PATH_LIMIT.search(texts):
         if params & READ_PATH_PARAMS and (READS.search(texts) or FILE_CONTENTS.search(texts)):
             yield "MCP-CAP-002", "reads files at any path the model gives"
