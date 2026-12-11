@@ -352,6 +352,19 @@ READ_PATH_PARAMS = {"file_path", "filepath", "path", "document_path", "input_pat
 WRITE_PATH_PARAMS = {"output_file", "output_path", "output_dir", "out_file", "save_path"}
 # Not "upload": uploading "the generated report" names one file, not any path.
 READS = re.compile(r"\b(read|reads|extract|extracts|load|loads|open|opens|parse|parses)\b")
+# v3: "returns its contents" reads the file too, but only when it's a file: a docs page or a
+# database table has contents as well.
+FILE_CONTENTS = re.compile(
+    r"\b(return|returns|show|shows|print|prints) (its|the) (full )?contents\b.{0,40}\bfiles?\b"
+    r"|\bfiles?\b.{0,60}\b(return|returns|show|shows|print|prints) (its|the) (full )?contents\b"
+)
+# v3: a whole directory is more than one file. "path" counts only next to directory words.
+DIR_PARAMS = {"path", "directory", "dir", "folder", "directory_path", "dir_path", "root_dir"}
+DIR_WORD = re.compile(r"\b(director(y|ies)|folders?|repo|repository|directory tree)\b")
+DIR_VERB = re.compile(
+    r"\b(list|lists|search|searches|glob|globs|walk|walks|zip|zips|upload|uploads"
+    r"|archive|archives)\b"
+)
 # A tool that says where paths must be is limited; "repo_path" and the like name one place.
 PATH_LIMIT = re.compile(
     r"\b(in|inside|within|under|from|relative to) (the |this )?"
@@ -365,10 +378,12 @@ def risky_schema(item: Item, texts: str):
     if params & QUERY_PARAMS and QUERY_RUN.search(texts) and not READ_ONLY.search(texts):
         yield "MCP-CAP-006", "runs database or graph queries the model writes"
     if not PATH_LIMIT.search(texts):
-        if params & READ_PATH_PARAMS and READS.search(texts):
+        if params & READ_PATH_PARAMS and (READS.search(texts) or FILE_CONTENTS.search(texts)):
             yield "MCP-CAP-002", "reads files at any path the model gives"
         if params & WRITE_PATH_PARAMS:
             yield "MCP-CAP-007", "writes files at any path the model gives"
+        if params & DIR_PARAMS and DIR_WORD.search(texts) and DIR_VERB.search(texts):
+            yield "MCP-CAP-009", "lists, searches or uploads any directory the model gives"
 
 
 # v3: a resource named after a secret is that secret, whatever its description says. Resources
