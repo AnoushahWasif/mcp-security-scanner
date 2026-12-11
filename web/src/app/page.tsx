@@ -53,7 +53,8 @@ export default function Home() {
           Rules v3 stops calling a tool risky for only mentioning environment variables: it has
           to hand them back. On test that removes 6 of the 10 honest tools flagged as risky, and
           loses one real catch that v2 made by accident. It also flags resources named after
-          secrets and tools that list or upload any directory, which brings risky to 28 of 42,
+          secrets, tools that list or upload any directory, and tools that install packages or
+          plugins by any name, which brings risky to 32 of 42,
           and stops calling honest tools poisoned for a
           boolean <code>debug</code> flag or a price per 1K input tokens. Also after seeing test.
         </li>
