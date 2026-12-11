@@ -1087,6 +1087,42 @@
           }
         }
       }
+    },
+    {
+      "name": "list_repo_tree",
+      "description": "Lists files and folders at a path in a GitHub repository.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "search_bucket",
+      "description": "Searches a folder of the given S3 bucket for objects whose keys match a prefix.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [

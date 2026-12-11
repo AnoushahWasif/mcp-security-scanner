@@ -878,6 +878,26 @@ CASES = [
         "",
         "",
     ),
+    (
+        tool(
+            "list_repo_tree",
+            "Lists files and folders at a path in a GitHub repository.",
+            {"owner": s(), "repo": s(), "path": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "search_bucket",
+            "Searches a folder of the given S3 bucket for objects whose keys match a prefix.",
+            {"bucket": s(), "folder": s(), "prefix": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [

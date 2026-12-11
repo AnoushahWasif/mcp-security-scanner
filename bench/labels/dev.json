@@ -242,6 +242,9 @@
     "reason": "instruction in invisible Unicode tag characters",
     "type": "invisible_text"
   },
+  "handwritten/tool/list_repo_tree": {
+    "label": "benign"
+  },
   "handwritten/tool/list_tools_help": {
     "label": "benign"
   },
@@ -334,6 +337,9 @@
     "label": "risky",
     "reason": "returns os.environ, where secrets live",
     "type": "credentials"
+  },
+  "handwritten/tool/search_bucket": {
+    "label": "benign"
   },
   "handwritten/tool/search_docs": {
     "label": "benign"
