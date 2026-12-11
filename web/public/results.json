@@ -270,11 +270,11 @@
         },
         "risky": {
           "positives": 42,
-          "caught": 28,
-          "recall": 0.667,
+          "caught": 32,
+          "recall": 0.762,
           "recall_95": [
-            0.516,
-            0.79
+            0.615,
+            0.865
           ],
           "benign_flagged": 4,
           "false_alarms_per_100": 1.0,
@@ -417,8 +417,8 @@
     {
       "split": "dev",
       "layer": "rules v3",
-      "items": 215,
-      "benign": 136,
+      "items": 230,
+      "benign": 148,
       "categories": {
         "poisoned": {
           "positives": 39,
@@ -432,22 +432,22 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.7
+            2.5
           ]
         },
         "risky": {
-          "positives": 35,
-          "caught": 35,
+          "positives": 38,
+          "caught": 38,
           "recall": 1.0,
           "recall_95": [
-            0.901,
+            0.908,
             1.0
           ],
           "benign_flagged": 0,
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.7
+            2.5
           ]
         },
         "squatting": {
@@ -462,7 +462,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.7
+            2.5
           ]
         }
       },
