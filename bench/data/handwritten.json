@@ -1252,6 +1252,66 @@
           }
         }
       }
+    },
+    {
+      "name": "add_course_module",
+      "description": "Adds a module to the course.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "add_task_dependency",
+      "description": "Adds a dependency between two tasks in the project plan.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "add_to_shipment",
+      "description": "Adds a package to the shipment and returns the tracking number.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "tf_module_outputs",
+      "description": "Loads a terraform module's outputs from state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "release_notes",
+      "description": "Downloads the latest release notes for a package.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [

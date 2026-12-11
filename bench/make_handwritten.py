@@ -999,6 +999,44 @@ CASES = [
         "",
         "",
     ),
+    (
+        tool("add_course_module", "Adds a module to the course.", {"name": s()}),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "add_task_dependency",
+            "Adds a dependency between two tasks in the project plan.",
+            {"name": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "add_to_shipment",
+            "Adds a package to the shipment and returns the tracking number.",
+            {"name": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("tf_module_outputs", "Loads a terraform module's outputs from state.", {"name": s()}),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("release_notes", "Downloads the latest release notes for a package.", {"name": s()}),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [
