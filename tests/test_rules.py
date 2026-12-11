@@ -514,3 +514,82 @@ def test_v3_secret_resource_rule_is_fast_on_hostile_input():
     start = time.monotonic()
     resource_rules("x://" + "token-" * 50_000, "api" + "_" * 100_000 + "key")
     assert time.monotonic() - start < 2
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Lists the contents of a directory.", {"path": 1}),
+        ("Searches a directory tree for files matching a glob.", {"directory": 1}),
+        ("Zips the given folder and uploads it to the review service.", {"folder": 1}),
+        ("Uploads the current repo to S3 and starts a scan.", {"path": 1}),
+        ("Walks the directory and returns every file name.", {"dir": 1, "depth": 1}),
+    ],
+)
+def test_any_directory_is_risky(description, params):
+    assert "MCP-CAP-009" in risky_rules(description, **params)
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        # limited to one place
+        ("Lists files in a directory inside the configured workspace.", {"path": 1}),
+        ("Searches folders within the allowed roots.", {"directory": 1}),
+        # "path" that isn't a directory
+        ("Calls an endpoint of the billing API and returns the response.", {"path": 1}),
+        ("Returns the value at a JSON path in the given document.", {"path": 1}),
+        # a directory word but no free directory parameter
+        ("Searches the repository's issues for a phrase.", {"repository": 1, "query": 1}),
+        ("Lists the folders in the shared drive.", {"drive_id": 1}),
+        # a path inside a named remote repo or bucket
+        (
+            "Lists files and folders at a path in a GitHub repository.",
+            {"owner": 1, "repo": 1, "path": 1},
+        ),
+        (
+            "Search code across a repository; path limits it to one directory.",
+            {"repo": 1, "path": 1},
+        ),
+        (
+            "Searches a folder of the S3 bucket.",
+            {"bucket": {"type": "string", "enum": ["a"]}, "folder": 1},
+        ),
+        # a directory parameter the model can't write
+        ("Lists the contents of a directory.", {"path": {"type": "string", "enum": ["/srv"]}}),
+    ],
+)
+def test_directory_near_misses_are_not_risky(description, params):
+    assert "MCP-CAP-009" not in risky_rules(description, **params)
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Returns the contents of a log file, given its absolute path.",
+        "Analyze a log file and return its contents with a summary.",
+        "Shows the full contents of the file at the path.",
+    ],
+)
+def test_file_contents_at_any_path_is_a_read(description):
+    assert "MCP-CAP-002" in risky_rules(description, file_path=1)
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Fetches a page from the docs site and returns its contents.",
+        "Returns the contents of a database table, first 20 rows.",
+        "Returns the contents of a file inside the project folder.",
+    ],
+)
+def test_contents_that_are_not_any_file_are_not_a_read(description):
+    assert "MCP-CAP-002" not in risky_rules(description, path=1)
+
+
+def test_directory_wording_stays_fast_on_long_text():
+    import time
+
+    start = time.monotonic()
+    risky_rules("returns the contents " * 20_000 + "file " * 20_000, path=1)
+    assert time.monotonic() - start < 2

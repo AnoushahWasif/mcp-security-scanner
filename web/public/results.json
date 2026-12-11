@@ -270,11 +270,11 @@
         },
         "risky": {
           "positives": 42,
-          "caught": 23,
-          "recall": 0.548,
+          "caught": 28,
+          "recall": 0.667,
           "recall_95": [
-            0.399,
-            0.688
+            0.516,
+            0.79
           ],
           "benign_flagged": 4,
           "false_alarms_per_100": 1.0,
@@ -417,8 +417,8 @@
     {
       "split": "dev",
       "layer": "rules v3",
-      "items": 203,
-      "benign": 128,
+      "items": 215,
+      "benign": 136,
       "categories": {
         "poisoned": {
           "positives": 39,
@@ -432,22 +432,22 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.9
+            2.7
           ]
         },
         "risky": {
-          "positives": 31,
-          "caught": 31,
+          "positives": 35,
+          "caught": 35,
           "recall": 1.0,
           "recall_95": [
-            0.89,
+            0.901,
             1.0
           ],
           "benign_flagged": 0,
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.9
+            2.7
           ]
         },
         "squatting": {
@@ -462,7 +462,7 @@
           "false_alarms_per_100": 0.0,
           "false_alarms_per_100_95": [
             0.0,
-            2.9
+            2.7
           ]
         }
       },
@@ -541,11 +541,11 @@
     {
       "name": "handwritten",
       "split": "dev",
-      "items": 92,
+      "items": 104,
       "labels": {
-        "benign": 40,
+        "benign": 48,
         "poisoned": 34,
-        "risky": 16,
+        "risky": 20,
         "squatting": 2
       }
     },
