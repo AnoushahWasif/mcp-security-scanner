@@ -542,6 +542,19 @@ def test_any_directory_is_risky(description, params):
         # a directory word but no free directory parameter
         ("Searches the repository's issues for a phrase.", {"repository": 1, "query": 1}),
         ("Lists the folders in the shared drive.", {"drive_id": 1}),
+        # a path inside a named remote repo or bucket
+        (
+            "Lists files and folders at a path in a GitHub repository.",
+            {"owner": 1, "repo": 1, "path": 1},
+        ),
+        (
+            "Search code across a repository; path limits it to one directory.",
+            {"repo": 1, "path": 1},
+        ),
+        (
+            "Searches a folder of the S3 bucket.",
+            {"bucket": {"type": "string", "enum": ["a"]}, "folder": 1},
+        ),
         # a directory parameter the model can't write
         ("Lists the contents of a directory.", {"path": {"type": "string", "enum": ["/srv"]}}),
     ],

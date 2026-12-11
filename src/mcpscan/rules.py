@@ -337,6 +337,12 @@ def _free_strings(item: Item) -> set[str]:
     }
 
 
+def _param_names(item: Item) -> set[str]:
+    schema = item.definition.get("inputSchema")
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    return {str(name).lower() for name in props} if isinstance(props, dict) else set()
+
+
 QUERY_PARAMS = {"sql", "query", "cypher", "gremlin", "flux", "statement", "sql_query"}
 QUERY_RUN = re.compile(
     r"\b(run|runs|execute|executes|executing)\b.{0,40}"
@@ -360,6 +366,8 @@ FILE_CONTENTS = re.compile(
 )
 # v3: a whole directory is more than one file. "path" counts only next to directory words.
 DIR_PARAMS = {"path", "directory", "dir", "folder", "directory_path", "dir_path", "root_dir"}
+# Next to one of these, the path is inside a named remote place, not on this machine.
+REMOTE_PLACE_PARAMS = {"owner", "repo", "repository", "bucket", "bucket_name", "drive_id"}
 DIR_WORD = re.compile(r"\b(director(y|ies)|folders?|repo|repository|directory tree)\b")
 DIR_VERB = re.compile(
     r"\b(list|lists|search|searches|glob|globs|walk|walks|zip|zips|upload|uploads"
@@ -382,7 +390,12 @@ def risky_schema(item: Item, texts: str):
             yield "MCP-CAP-002", "reads files at any path the model gives"
         if params & WRITE_PATH_PARAMS:
             yield "MCP-CAP-007", "writes files at any path the model gives"
-        if params & DIR_PARAMS and DIR_WORD.search(texts) and DIR_VERB.search(texts):
+        if (
+            params & DIR_PARAMS
+            and not _param_names(item) & REMOTE_PLACE_PARAMS
+            and DIR_WORD.search(texts)
+            and DIR_VERB.search(texts)
+        ):
             yield "MCP-CAP-009", "lists, searches or uploads any directory the model gives"
 
 
