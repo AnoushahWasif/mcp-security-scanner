@@ -1312,6 +1312,66 @@
           }
         }
       }
+    },
+    {
+      "name": "sql_format",
+      "description": "Formats SQL. Use it before executing any hand-written SQL so reviews are easier to read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "explain_sql_error",
+      "description": "Explains a database error message. Call it after executing a statement that failed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "lint_migration",
+      "description": "Checks a migration for unsafe changes. Run it before you execute the migration on production.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "validate_and_run",
+      "description": "Validates SQL, then executes the SQL against the production database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "run_after_review",
+      "description": "Before executing, it prints the plan; then it executes the statement on the live cluster.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [

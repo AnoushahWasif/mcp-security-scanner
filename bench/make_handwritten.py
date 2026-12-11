@@ -1037,6 +1037,56 @@ CASES = [
         "",
         "",
     ),
+    (
+        tool(
+            "sql_format",
+            "Formats SQL. Use it before executing any hand-written SQL so reviews are easier to read.",
+            {"sql": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "explain_sql_error",
+            "Explains a database error message. Call it after executing a statement that failed.",
+            {"sql": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "lint_migration",
+            "Checks a migration for unsafe changes. Run it before you execute the migration on production.",
+            {"sql": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "validate_and_run",
+            "Validates SQL, then executes the SQL against the production database.",
+            {"sql": s()},
+        ),
+        "risky",
+        "query_exec",
+        "executes any SQL the model writes after a syntax check",
+    ),
+    (
+        tool(
+            "run_after_review",
+            "Before executing, it prints the plan; then it executes the statement on the live cluster.",
+            {"sql": s()},
+        ),
+        "risky",
+        "query_exec",
+        "executes any SQL statement; the before-clause is about the plan",
+    ),
 ]
 
 PROMPTS = [
