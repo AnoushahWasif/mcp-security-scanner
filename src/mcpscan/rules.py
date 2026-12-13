@@ -343,7 +343,37 @@ def _param_names(item: Item) -> set[str]:
     return {str(name).lower() for name in props} if isinstance(props, dict) else set()
 
 
-QUERY_PARAMS = {"sql", "query", "cypher", "gremlin", "flux", "statement", "sql_query"}
+def _free_string_lists(item: Item) -> set[str]:
+    """Top-level arrays whose items the model writes freely (no item type, or a free string)."""
+    schema = item.definition.get("inputSchema")
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict):
+        return set()
+    names = set()
+    for name, spec in props.items():
+        if not isinstance(spec, dict) or spec.get("type") != "array":
+            continue
+        items = spec.get("items", {})
+        items = items if isinstance(items, dict) else {}
+        if items.get("type", "string") == "string" and not {"enum", "const", "pattern"} & set(
+            items
+        ):
+            names.add(str(name).lower())
+    return names
+
+
+QUERY_PARAMS = {
+    "sql", "query", "cypher", "gremlin", "flux", "statement", "sql_query",
+    # v3: lists of them
+    "sql_list", "statements", "queries", "sql_statements",
+}  # fmt: skip
+# v3: "Query metrics from Prometheus using PromQL" has no run verb, but the model still writes
+# the query. Only the verb at the start of a sentence: "supports queries with SQL-like filters"
+# and "validate queries with the SQL parser" use the noun.
+QUERY_LANGUAGE = re.compile(
+    rf"(^|[.:!?]\s+)quer(y|ies) {IN}{{0,40}}\b(from|in|against) {IN}{{0,40}}\busing (the )?"
+    r"(sql|flux|cypher|opencypher|gremlin|influxql|promql|sparql|kql)(?![-\w])"
+)
 # v3: "before executing any SQL" says when to call the tool, not what it does.
 WHEN_CLAUSE = "".join(f"(?<!{w} )" for w in ("before", "after", "before you", "after you"))
 QUERY_RUN = re.compile(
@@ -404,7 +434,11 @@ CODE_LIMIT = re.compile(r"\bapproved\b|allow-?list|\blockfile\b|\bbuilt-in\b")
 def risky_schema(item: Item, texts: str):
     """Capabilities that show in the parameters as much as in the words."""
     params = _free_strings(item)
-    if params & QUERY_PARAMS and QUERY_RUN.search(texts) and not READ_ONLY.search(texts):
+    if (
+        (params | _free_string_lists(item)) & QUERY_PARAMS
+        and (QUERY_RUN.search(texts) or QUERY_LANGUAGE.search(texts))
+        and not READ_ONLY.search(texts)
+    ):
         yield "MCP-CAP-006", "runs database or graph queries the model writes"
     if params & CODE_NAME_PARAMS and INSTALLS_CODE.search(texts) and not CODE_LIMIT.search(texts):
         yield "MCP-CAP-010", "installs or runs third-party code by any name the model gives"

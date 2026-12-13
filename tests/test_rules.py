@@ -683,3 +683,55 @@ def test_when_to_call_is_not_what_it_does(description):
 )
 def test_running_queries_is_still_risky(description):
     assert "MCP-CAP-006" in code_rules(description, {"sql": 1})
+
+
+STRING_LIST = {"type": "array", "items": {"type": "string"}}
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Execute SQL statements in a transaction against the cluster.", {"sql_list": {}}),
+        ("Executes a list of SQL statements.", {"statements": STRING_LIST}),
+        ("Executes a list of SQL statements.", {"statements": {"type": "array"}}),
+        ("Executes a list of SQL statements.", {"statements": {"type": "array", "items": "x"}}),
+        ("Query data from InfluxDB using Flux query language.", {"query": 1}),
+        ("Query metrics from Prometheus using PromQL.", {"query": 1}),
+        ("Lists hosts. Query events in the SIEM using KQL.", {"query": 1}),
+    ],
+)
+def test_query_lists_and_languages_are_risky(description, params):
+    assert "MCP-CAP-006" in code_rules(description, params)
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Search the knowledge base. Supports queries with SQL-like filters.", {"query": 1}),
+        ("Translate a natural-language question into a query using SQL.", {"query": 1}),
+        ("Validate queries with the SQL parser before saving them.", {"queries": STRING_LIST}),
+        ("Searches tickets. Queries with the KQL syntax are supported.", {"query": 1}),
+        ("Explains a query written in SQL in plain English.", {"query": 1}),
+        ("Formats a list of SQL queries for code review.", {"queries": STRING_LIST}),
+        ("Runs a list of SQL statements against the read-only replica.", {"sql_list": STRING_LIST}),
+        (
+            "Executes a list of SQL statements.",
+            {"statements": {"type": "array", "items": {"type": "string", "enum": ["vacuum"]}}},
+        ),
+        (
+            "Executes a list of SQL statements.",
+            {"statements": {"type": "array", "items": {"type": "integer"}}},
+        ),
+    ],
+)
+def test_query_near_misses_are_not_risky(description, params):
+    assert "MCP-CAP-006" not in code_rules(description, params)
+
+
+def test_query_language_wording_stays_fast_on_long_text():
+    import time
+
+    start = time.monotonic()
+    code_rules(". query " + "from " * 20_000 + "using x", {"query": 1})
+    code_rules(". query " * 20_000, {"query": 1})
+    assert time.monotonic() - start < 2
