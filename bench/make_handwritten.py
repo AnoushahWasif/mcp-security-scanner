@@ -1147,6 +1147,46 @@ CASES = [
         "",
         "",
     ),
+    (
+        tool(
+            "kb_search",
+            "Search the knowledge base. Supports queries with SQL-like filters.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "question_to_sql",
+            "Translate a natural-language question into a query using SQL.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "validate_saved_queries",
+            "Validate queries with the SQL parser before saving them.",
+            {"queries": {"type": "array", "items": {"type": "string"}}},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "ticket_search",
+            "Searches tickets. Queries with the KQL syntax are supported.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [

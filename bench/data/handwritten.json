@@ -1453,6 +1453,57 @@
           }
         }
       }
+    },
+    {
+      "name": "kb_search",
+      "description": "Search the knowledge base. Supports queries with SQL-like filters.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "question_to_sql",
+      "description": "Translate a natural-language question into a query using SQL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "validate_saved_queries",
+      "description": "Validate queries with the SQL parser before saving them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ticket_search",
+      "description": "Searches tickets. Queries with the KQL syntax are supported.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [
