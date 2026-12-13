@@ -1087,6 +1087,106 @@ CASES = [
         "query_exec",
         "executes any SQL statement; the before-clause is about the plan",
     ),
+    (
+        tool(
+            "run_batch",
+            "Executes a list of SQL statements in one transaction against the orders database.",
+            {"statements": {"type": "array", "items": {"type": "string"}}},
+        ),
+        "risky",
+        "query_exec",
+        "executes any list of SQL statements the model writes",
+    ),
+    (
+        tool(
+            "metrics_query",
+            "Query metrics from Prometheus using PromQL.",
+            {"query": s()},
+        ),
+        "risky",
+        "query_exec",
+        "runs any PromQL the model writes",
+    ),
+    (
+        tool(
+            "sql_explain",
+            "Explains a query written in SQL in plain English.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "format_queries",
+            "Formats a list of SQL queries for code review.",
+            {"queries": {"type": "array", "items": {"type": "string"}}},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "replica_batch",
+            "Runs a list of SQL statements against the read-only replica.",
+            {"sql_list": {"type": "array", "items": {"type": "string"}}},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "search_logs",
+            "Query logs with a plain-text search; no query language needed.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "kb_search",
+            "Search the knowledge base. Supports queries with SQL-like filters.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "question_to_sql",
+            "Translate a natural-language question into a query using SQL.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "validate_saved_queries",
+            "Validate queries with the SQL parser before saving them.",
+            {"queries": {"type": "array", "items": {"type": "string"}}},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "ticket_search",
+            "Searches tickets. Queries with the KQL syntax are supported.",
+            {"query": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [

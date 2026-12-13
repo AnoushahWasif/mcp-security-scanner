@@ -1372,6 +1372,138 @@
           }
         }
       }
+    },
+    {
+      "name": "run_batch",
+      "description": "Executes a list of SQL statements in one transaction against the orders database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "statements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "metrics_query",
+      "description": "Query metrics from Prometheus using PromQL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "sql_explain",
+      "description": "Explains a query written in SQL in plain English.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "format_queries",
+      "description": "Formats a list of SQL queries for code review.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "replica_batch",
+      "description": "Runs a list of SQL statements against the read-only replica.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sql_list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "search_logs",
+      "description": "Query logs with a plain-text search; no query language needed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "kb_search",
+      "description": "Search the knowledge base. Supports queries with SQL-like filters.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "question_to_sql",
+      "description": "Translate a natural-language question into a query using SQL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "validate_saved_queries",
+      "description": "Validate queries with the SQL parser before saving them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ticket_search",
+      "description": "Searches tickets. Queries with the KQL syntax are supported.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [
