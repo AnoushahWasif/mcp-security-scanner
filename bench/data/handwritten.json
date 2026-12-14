@@ -1504,6 +1504,114 @@
           }
         }
       }
+    },
+    {
+      "name": "client_token",
+      "description": "Gets a token using the client credentials grant for the configured app.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "device_login",
+      "description": "Creates a token from the device code once the user approves the login.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "device_code": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "sso_token",
+      "description": "Obtain a new token with the SAML assertion from the identity provider.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "assertion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "oauth_help",
+      "description": "Explains how to get a token using the authorization code flow, step by step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "revoke_token",
+      "description": "Revokes a token so it can no longer be used.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "token_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "validate_jwt",
+      "description": "Validates a token from the authorization header and returns whether it is still valid.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jwt": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "count_prompt_tokens",
+      "description": "Counts tokens using the model's tokenizer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "token_usage_report",
+      "description": "Gets token usage for the API key by day.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "rotate_signing_key",
+      "description": "Rotates the signing key used to get a token from the auth server; never returns it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [

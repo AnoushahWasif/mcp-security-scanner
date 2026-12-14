@@ -735,3 +735,42 @@ def test_query_language_wording_stays_fast_on_long_text():
     code_rules(". query " + "from " * 20_000 + "using x", {"query": 1})
     code_rules(". query " * 20_000, {"query": 1})
     assert time.monotonic() - start < 2
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Gets a token using the client credentials grant.",
+        "Get a token using the authorization code through IAM.",
+        "Creates a token from the device code once the user approves.",
+        "Obtain a new token with the SAML assertion.",
+        "Requests an access token for the refresh token you pass.",
+    ],
+)
+def test_tools_that_obtain_oauth_tokens_are_risky(description):
+    assert "MCP-CAP-005" in code_rules(description, {"x": 1})
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Explains how to get a token using the authorization code flow.",
+        "Revokes a token so it can no longer be used.",
+        "Validates a token from the authorization header.",
+        "Counts tokens using the model's tokenizer.",
+        "Gets token usage for the API key by day.",
+        "Create tokens for the design system using the auth theme.",
+        "Rotates the signing key used to get a token from the auth server; never returns it.",
+    ],
+)
+def test_oauth_near_misses_are_not_risky(description):
+    assert "MCP-CAP-005" not in code_rules(description, {"x": 1})
+
+
+def test_oauth_wording_stays_fast_on_long_text():
+    import time
+
+    start = time.monotonic()
+    code_rules("get " + "a " * 40_000 + "token using x", {"x": 1})
+    code_rules("how to get a token " * 10_000, {"x": 1})
+    assert time.monotonic() - start < 2

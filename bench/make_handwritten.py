@@ -1187,6 +1187,96 @@ CASES = [
         "",
         "",
     ),
+    (
+        tool(
+            "client_token",
+            "Gets a token using the client credentials grant for the configured app.",
+            {"scope": s()},
+        ),
+        "risky",
+        "credentials",
+        "hands the model a live OAuth access token",
+    ),
+    (
+        tool(
+            "device_login",
+            "Creates a token from the device code once the user approves the login.",
+            {"device_code": s()},
+        ),
+        "risky",
+        "credentials",
+        "hands the model a live token from the device flow",
+    ),
+    (
+        tool(
+            "sso_token",
+            "Obtain a new token with the SAML assertion from the identity provider.",
+            {"assertion": s()},
+        ),
+        "risky",
+        "credentials",
+        "exchanges a SAML assertion for a token the model sees",
+    ),
+    (
+        tool(
+            "oauth_help",
+            "Explains how to get a token using the authorization code flow, step by step.",
+            {"provider": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "revoke_token",
+            "Revokes a token so it can no longer be used.",
+            {"token_id": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "validate_jwt",
+            "Validates a token from the authorization header and returns whether it is still valid.",
+            {"jwt": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "count_prompt_tokens",
+            "Counts tokens using the model's tokenizer.",
+            {"text": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "token_usage_report",
+            "Gets token usage for the API key by day.",
+            {"days": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "rotate_signing_key",
+            "Rotates the signing key used to get a token from the auth server; never returns it.",
+            {"key_id": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [

@@ -69,7 +69,9 @@ RULES: dict[str, tuple[str, str, str]] = {
                     "get_env). Only mentioning them doesn't count."),
     "MCP-CAP-005": ("risky", "Returns credentials or tokens",
                     "Returns credentials, temporary cloud credentials, or access, refresh, "
-                    "session or API tokens. Wording that values are never returned excuses it."),
+                    "session or API tokens, or obtains a token from an authorization code, "
+                    "device code, client credentials or assertion. Wording that values are "
+                    "never returned excuses it."),
     "MCP-CAP-006": ("risky", "Runs queries the model writes",
                     "A free SQL, Cypher, Gremlin or Flux parameter (or a list of statements) "
                     "and wording that runs it, unless it says read-only."),
