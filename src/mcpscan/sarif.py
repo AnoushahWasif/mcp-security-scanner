@@ -12,7 +12,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from mcpscan import __version__
+from mcpscan import __version__, catalog
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/AnoushahWasif/mcp-security-scanner"
@@ -67,16 +67,21 @@ def _uri(file: str, root: Path) -> str:
 def _rules(findings: list[dict]) -> list[dict]:
     seen: dict[str, dict] = {}
     for f in findings:
-        seen.setdefault(
-            f["rule"],
-            {
-                "id": f["rule"],
-                "shortDescription": {"text": f"{f['category']}: {f['rule']}"},
-                "defaultConfiguration": {"level": LEVELS[f["severity"]]},
-                "helpUri": f"{INFO_URI}#readme",
-                "properties": {"tags": ["security", f["category"]]},
-            },
-        )
+        if f["rule"] in seen:
+            continue
+        entry = {
+            "id": f["rule"],
+            "shortDescription": {"text": f"{f['category']}: {f['rule']}"},
+            "defaultConfiguration": {"level": LEVELS[f["severity"]]},
+            "helpUri": f"{INFO_URI}#readme",
+            "properties": {"tags": ["security", f["category"]]},
+        }
+        if f["rule"] in catalog.RULES:
+            _, name, text = catalog.RULES[f["rule"]]
+            entry["shortDescription"] = {"text": name}
+            entry["fullDescription"] = {"text": text}
+            entry["helpUri"] = f"{catalog.DOCS_URI}#{catalog.anchor(f['rule'])}"
+        seen[f["rule"]] = entry
     return [seen[r] for r in sorted(seen)]
 
 
