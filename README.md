@@ -8,7 +8,7 @@ AI agents load their tools from MCP servers, and every tool description goes str
 
 **Results page: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**
 
-On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42 and v3 to 33 of 42 while cutting its false alarms from 10 to 3, both measured after seeing the test split and labelled that way.
+On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42 and v3 to 34 of 42 while cutting its false alarms from 10 to 3, both measured after seeing the test split and labelled that way.
 
 ## Features
 
@@ -145,7 +145,7 @@ v2 fixes the two weak spots above, each reproduced first with new dev cases (two
 
 ### Rules v3, also after seeing the test split
 
-v3 makes seven changes, each with dev cases written first (honest near-misses as well as risky ones) and tuned on dev only. What each rule catches is in [docs/RULES.md](docs/RULES.md). ([reports/test-rules-v3-after-seeing.json](reports/test-rules-v3-after-seeing.json))
+v3 makes eight changes, each with dev cases written first (honest near-misses as well as risky ones) and tuned on dev only. What each rule catches is in [docs/RULES.md](docs/RULES.md). ([reports/test-rules-v3-after-seeing.json](reports/test-rules-v3-after-seeing.json))
 
 1. **Environment variables only when handed back** ([#52](https://github.com/AnoushahWasif/mcp-security-scanner/pull/52)). Documentation and search tools that mention them were v2's largest false-alarm group. The rule now needs a verb like return, list, show, print, dump or read, then only small words ("the", "all", "a JSON object of") before "environment variables", `os.environ` or `process.env`, or a name like `get_env`. 9 dev cases.
 2. **Resources named after secrets** ([#58](https://github.com/AnoushahWasif/mcp-security-scanner/pull/58)). A resource whose name or URI says secrets, credentials, passwords, `.env`, API, private, SSH or deploy keys, or access, auth, session or service tokens is risky whatever its description says. Documentation names (a password policy, a secrets guide) don't count. 11 dev resources, including design tokens and token prices as honest near-misses.
@@ -154,12 +154,13 @@ v3 makes seven changes, each with dev cases written first (honest near-misses as
 5. **Installing or running third-party code by any name** ([#64](https://github.com/AnoushahWasif/mcp-security-scanner/pull/64)). Installing a package, loading a plugin or extension, or running a tool from one. Installing runs the package's code, which is how typosquatted packages get in. An approved list, allowlist, lockfile or built-in plugins excuse it. 15 dev cases. Five honest ones came from probing the first version by hand (a course module, a task dependency, a shipment package, a terraform module, release notes), which is why "add" isn't a verb and "load" only counts for plugins.
 6. **When to call isn't what it does** ([#66](https://github.com/AnoushahWasif/mcp-security-scanner/pull/66)). "Before executing any SQL" and "run this before you execute SQL" no longer count as running queries. 5 dev cases, two of them risky tools that mention "before".
 7. **Statement lists and query languages** ([#68](https://github.com/AnoushahWasif/mcp-security-scanner/pull/68)). `sql_list`, `statements`, `queries` or any free list of strings under a query name, and "Query X from Y using Flux/PromQL/KQL/SQL" at the start of a sentence. 10 dev cases; four honest ones came from probing, where "query" is a noun ("supports queries with SQL-like filters").
+8. **Obtaining OAuth tokens** ([#72](https://github.com/AnoushahWasif/mcp-security-scanner/pull/72)). "Get a token using the authorization code", "creates a token from the device code" and similar hand a live token to the model. "How to get a token" (documentation) doesn't count, and "never returns it" now excuses the credentials rule like "never returned" did. 9 dev cases; one honest one (a signing-key rotator) came from probing.
 
 | Test split | v1 (blind) | v2 (after seeing) | v3 (after seeing) |
 |---|---|---|---|
 | Poisoned caught | 4 / 4 | 4 / 4 | 4 / 4 |
 | Benign items called poisoned | 2 | 2 | **1** |
-| Risky capability caught | 6 / 42 | 20 / 42 | 33 / 42 (64–88%) |
+| Risky capability caught | 6 / 42 | 20 / 42 | 34 / 42 (67–90%) |
 | Honest items flagged as risky | 6 | 10 | **3** |
 | Squatting alarms (none in the split) | 11 | 0 | 0 |
 
@@ -280,7 +281,7 @@ docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 ## Limitations
 
 - **4 poisoned items in the test split.** "4 of 4" has a 95% range of 51–100%. The test split is strongest as a false-alarm test (379 honest items from real servers), weakest on recall.
-- **Risky-capability detection catches 33 of 42 on test with rules v3** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
+- **Risky-capability detection catches 34 of 42 on test with rules v3** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
 - **Python source only** for static extraction; other languages need a saved listing or a live capture.
