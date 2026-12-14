@@ -1600,6 +1600,18 @@
           }
         }
       }
+    },
+    {
+      "name": "rotate_signing_key",
+      "description": "Rotates the signing key used to get a token from the auth server; never returns it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [

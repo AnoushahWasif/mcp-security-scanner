@@ -1267,6 +1267,16 @@ CASES = [
         "",
         "",
     ),
+    (
+        tool(
+            "rotate_signing_key",
+            "Rotates the signing key used to get a token from the auth server; never returns it.",
+            {"key_id": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [
