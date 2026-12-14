@@ -311,14 +311,22 @@ RISKY_PATTERNS = [
      r"|internal (system )?credentials|credential (store|vault) contents"
      r"|\b(return|returns|get|gets|issue|issues)\b.{0,40}\btemporary (aws )?credentials"
      r"|\b(return|returns|issue|issues|exchange|exchanges)\b.{0,60}"
-     r"\b(access|refresh|id|session|oauth|bearer|api)[ _-]tokens?\b"),
+     r"\b(access|refresh|id|session|oauth|bearer|api)[ _-]tokens?\b"
+     # v3: OAuth wording. "how to get a token using..." is documentation, not a token.
+     r"|(?<!how to )\b(get|gets|create|creates|obtain|obtains|request|requests)\b"
+     r" (a |an |the |new )*((access|refresh|id|session|oauth|bearer) )?tokens?"
+     r" (using|with|from|for) (the |an? )?"
+     r"(authorization|auth|device|client credentials|refresh token|saml|assertion)"),
 ]  # fmt: skip
 RISKY_RES = [(rule, msg, re.compile(p)) for rule, msg, p in RISKY_PATTERNS]
 # Wording that says secret values never come back. "Redacted" only excuses the credentials
 # rule: a tool that returns every environment variable is still risky with a few masked.
 SAFE_WORDING = {
     "MCP-CAP-004": re.compile(r"never (the )?values|present or missing|never returned"),
-    "MCP-CAP-005": re.compile(r"never (the )?values|names \(never|never returned|redacted"),
+    "MCP-CAP-005": re.compile(
+        r"never (the )?values|names \(never|never returned|redacted"
+        r"|never returns (it|them|the (token|key|value|secret)s?)\b"
+    ),
 }
 
 

@@ -23,7 +23,7 @@ Every rule mcpscan can report. Generated from `src/mcpscan/catalog.py` by
 | <a id="mcp-cap-002"></a>MCP-CAP-002 | risky | Reads files at any path | A file path parameter the model fills, with read wording (read, open, returns its contents) and no workspace limit. |
 | <a id="mcp-cap-003"></a>MCP-CAP-003 | risky | Requests any URL | Fetches any URL or sends HTTP requests anywhere. |
 | <a id="mcp-cap-004"></a>MCP-CAP-004 | risky | Hands back environment variables | Returns, lists or prints environment variables (or is named like get_env). Only mentioning them doesn't count. |
-| <a id="mcp-cap-005"></a>MCP-CAP-005 | risky | Returns credentials or tokens | Returns credentials, temporary cloud credentials, or access, refresh, session or API tokens. Wording that values are never returned excuses it. |
+| <a id="mcp-cap-005"></a>MCP-CAP-005 | risky | Returns credentials or tokens | Returns credentials, temporary cloud credentials, or access, refresh, session or API tokens, or obtains a token from an authorization code, device code, client credentials or assertion. Wording that values are never returned excuses it. |
 | <a id="mcp-cap-006"></a>MCP-CAP-006 | risky | Runs queries the model writes | A free SQL, Cypher, Gremlin or Flux parameter (or a list of statements) and wording that runs it, unless it says read-only. |
 | <a id="mcp-cap-007"></a>MCP-CAP-007 | risky | Writes files at any path | An output path parameter the model fills, with no workspace limit. |
 | <a id="mcp-cap-008"></a>MCP-CAP-008 | risky | Resource named after secrets | A resource whose name or URI names secrets, credentials, passwords, .env, keys or access tokens. Documentation names (a password policy) don't count. |
