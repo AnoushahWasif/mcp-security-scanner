@@ -154,3 +154,16 @@ def test_results_are_capped_keeping_the_first_and_counting_the_rest(monkeypatch)
 
 def test_nothing_omitted_normally():
     assert run_of(finding())["properties"]["omittedResults"] == 0
+
+
+def test_a_known_rule_carries_its_name_description_and_link():
+    (rule,) = run_of(finding(rule="MCP-CAP-009", category="risky"))["tool"]["driver"]["rules"]
+    assert rule["shortDescription"]["text"] == "Lists or uploads any directory"
+    assert "directory the model names" in rule["fullDescription"]["text"]
+    assert rule["helpUri"].endswith("docs/RULES.md#mcp-cap-009")
+
+
+def test_an_unknown_rule_still_gets_a_valid_entry():
+    (rule,) = run_of(finding(rule="MCP-NEW-999"))["tool"]["driver"]["rules"]
+    assert rule["shortDescription"]["text"] == "poisoned: MCP-NEW-999"
+    assert "fullDescription" not in rule and rule["helpUri"].endswith("#readme")
