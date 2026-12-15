@@ -356,3 +356,18 @@ def test_unreadable_typescript_is_an_error_not_a_crash(tmp_path, capsys):
     server.write_bytes(b"\xff\xfe not utf-8")
     assert cli.main(["scan", str(server)]) == 2
     assert "isn't UTF-8" in capsys.readouterr().out
+
+
+def test_inventory_counts_what_server_source_declares(tmp_path, capsys):
+    py = tmp_path / "py" / "server.py"
+    ts = tmp_path / "ts" / "index.ts"
+    py.parent.mkdir()
+    ts.parent.mkdir()
+    py.write_text('@mcp.tool()\ndef add(a: int) -> int:\n    """Add."""\n')
+    ts.write_text('server.tool("add", "Add.", {a: z.number()}, f);\nserver.prompt("p", "P", f);')
+    assert cli.main(["inventory", str(py), str(ts)]) == 0
+    listings = json.loads(capsys.readouterr().out)["listings"]
+    assert [(entry["server"], entry["counts"]) for entry in listings] == [
+        ("py", {"tool": 1}),
+        ("ts", {"tool": 1, "prompt": 1}),
+    ]

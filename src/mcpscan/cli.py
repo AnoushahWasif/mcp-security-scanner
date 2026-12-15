@@ -66,7 +66,7 @@ def inventory(paths: list[Path]) -> dict:
                         }
                     )
             else:
-                items = collect.load_listing(path)
+                items = load_items(path)
                 counts: dict[str, int] = {}
                 for item in items:
                     counts[item.kind] = counts.get(item.kind, 0) + 1
