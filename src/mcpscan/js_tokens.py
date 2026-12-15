@@ -29,6 +29,10 @@ PUNCT2 = {
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
 
 
+class TooDeep(ValueError):
+    """Template literals nested past MAX_DEPTH: no real file does that."""
+
+
 @dataclass(frozen=True)
 class Token:
     kind: str  # "str", "template", "num", "name", "punct"
@@ -93,17 +97,17 @@ def _string(src: str, i: int, quote: str) -> tuple[str, int]:
     return "".join(out), i
 
 
-def _skip_hole(src: str, i: int) -> int:
+def _skip_hole(src: str, i: int, depth: int) -> int:
     """Past the `}` that closes a template's ${ ... } (i is just after the `${`). Strings,
     templates and comments inside it are skipped whole, so their braces don't count."""
-    depth = 1
+    braces = 1
     n = len(src)
     while i < n:
         c = src[i]
         if c in "'\"":
             i = _string(src, i + 1, c)[1]
         elif c == "`":
-            i = _template(src, i + 1)[1]
+            i = _template(src, i + 1, depth + 1)[1]
         elif src.startswith("//", i):
             end = src.find("\n", i)
             i = n if end == -1 else end
@@ -111,24 +115,23 @@ def _skip_hole(src: str, i: int) -> int:
             end = src.find("*/", i + 2)
             i = n if end == -1 else end + 2
         elif c == "{":
-            depth += 1
+            braces += 1
             i += 1
         elif c == "}":
-            depth -= 1
+            braces -= 1
             i += 1
-            if depth == 0:
+            if braces == 0:
                 return i
         else:
             i += 1
     return i
 
 
-def _template(src: str, i: int) -> tuple[str, int]:
-    """A template literal from just after the backtick; each ${...} becomes HOLE.
-
-    Nested templates inside a hole recurse, one level per nesting in the source. Python's own
-    recursion limit is far above anything a real file does, and a file built to hit it is
-    caught by the caller."""
+def _template(src: str, i: int, depth: int = 0) -> tuple[str, int]:
+    """A template literal from just after the backtick; each ${...} becomes HOLE. A template
+    inside a hole is read one level deeper, up to MAX_DEPTH."""
+    if depth > MAX_DEPTH:
+        raise TooDeep(f"template literals nested more than {MAX_DEPTH} deep")
     out = []
     n = len(src)
     while i < n:
@@ -141,7 +144,7 @@ def _template(src: str, i: int) -> tuple[str, int]:
             continue
         if src.startswith("${", i):
             out.append(HOLE)
-            i = _skip_hole(src, i + 2)
+            i = _skip_hole(src, i + 2, depth)
             continue
         out.append(c)
         i += 1

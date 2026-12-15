@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from mcpscan.js_tokens import HOLE, MAX_DEPTH, Expr, call_args, read_value, tokens
+from mcpscan.js_tokens import HOLE, MAX_DEPTH, Expr, TooDeep, call_args, read_value, tokens
 
 
 def kinds(src):
@@ -142,7 +142,8 @@ def test_nesting_past_the_limit_is_skipped_not_recursed():
     "src",
     [
         '"' + "a" * 200_000,
-        "`" + "${" * 2000,
+        "`" + "${`" * 2000,
+        "`${" * 2000,
         "/*" + "x" * 200_000,
         "{" * 100_000,
         "a(" * 50_000,
@@ -154,8 +155,18 @@ def test_hostile_input_is_fast(src):
     start = time.perf_counter()
     try:
         toks = tokens(src)
-    except RecursionError:
+    except TooDeep:
         return  # the extractor turns this into a refusal
     if toks:
         read_value(toks, 0)
     assert time.perf_counter() - start < 2
+
+
+def test_templates_nested_within_the_limit_are_read():
+    src = "`" + "${`" * MAX_DEPTH + "x" + "`}" * MAX_DEPTH + "`"
+    assert kinds(src) == [("template", HOLE)]
+
+
+def test_templates_nested_past_the_limit_are_refused():
+    with pytest.raises(TooDeep):
+        tokens("`${" * (MAX_DEPTH + 2))
