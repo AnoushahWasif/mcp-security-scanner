@@ -14,7 +14,19 @@ import json
 import sys
 from pathlib import Path
 
-from mcpscan import __version__, collect, configs, extract, hygiene, judge, live, lock, rules, sarif
+from mcpscan import (
+    __version__,
+    collect,
+    configs,
+    extract,
+    extract_ts,
+    hygiene,
+    judge,
+    live,
+    lock,
+    rules,
+    sarif,
+)
 from mcpscan.collect import CollectError
 from mcpscan.guard import GuardError
 from mcpscan.judge import JudgeError
@@ -24,8 +36,11 @@ def _is_config(data) -> bool:
     return isinstance(data, dict) and ("mcpServers" in data or "servers" in data)
 
 
+SOURCE = {".py": extract.extract_file} | dict.fromkeys(extract_ts.SUFFIXES, extract_ts.extract_file)
+
+
 def is_config_file(path: Path) -> bool:
-    if path.suffix == ".py":
+    if path.suffix in SOURCE:
         return False
     text = path.read_bytes()[: collect.MAX_FILE_BYTES + 1].decode("utf-8-sig", "replace")
     try:
@@ -51,7 +66,7 @@ def inventory(paths: list[Path]) -> dict:
                         }
                     )
             else:
-                items = collect.load_listing(path)
+                items = load_items(path)
                 counts: dict[str, int] = {}
                 for item in items:
                     counts[item.kind] = counts.get(item.kind, 0) + 1
@@ -69,9 +84,9 @@ def inventory(paths: list[Path]) -> dict:
 
 
 def load_items(path: Path) -> list:
-    """A listing (JSON) or Python server source."""
-    if path.suffix == ".py":
-        return collect.parse_listing(extract.extract_file(path), server=path.parent.name)
+    """A listing (JSON), or Python, TypeScript or JavaScript server source."""
+    if path.suffix in SOURCE:
+        return collect.parse_listing(SOURCE[path.suffix](path), server=path.parent.name)
     return collect.load_listing(path)
 
 
@@ -162,7 +177,9 @@ def main(argv: list[str] | None = None) -> int:
     inv = sub.add_parser("inventory", help="list what saved listings and client configs contain")
     inv.add_argument("files", nargs="+", type=Path)
 
-    scn = sub.add_parser("scan", help="scan listings, Python server source or client configs")
+    scn = sub.add_parser(
+        "scan", help="scan listings, server source (Python, TS, JS) or client configs"
+    )
     scn.add_argument("files", nargs="+", type=Path)
     scn.add_argument(
         "--guard", action="store_true", help="also run the prompt-injection model (off by default)"

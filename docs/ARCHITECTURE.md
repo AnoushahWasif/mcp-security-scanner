@@ -22,7 +22,7 @@ Several open-source scanners already exist (Cisco `mcp-scanner`, Snyk `agent-sca
 | Tool definitions as JSON (a saved `tools/list` reply) | Read the file | None |
 | A live server | Started in Docker: `--network none`, read-only filesystem, no mounted secrets, 30 s timeout. Only `initialize` and `tools/list` are sent; **no tool is ever called** | Running untrusted code, contained by the sandbox |
 | Client configs (`.mcp.json`, `claude_desktop_config.json`, `.cursor/mcp.json`) | Parsed: unpinned packages (`npx some-server@latest`), secrets in plain text, servers run from URLs | Configs hold secrets, so findings show them redacted |
-| Server source (Python/TypeScript), v1 light | A few AST rules: tool arguments reaching `subprocess`/`exec`/`open`/`fetch` unchecked | None |
+| Server source (Python, TypeScript, JavaScript) | Parsed, never run or imported: tool, prompt and resource definitions read into the same shape as a listing (decision 15) | A hostile file could aim at the reader: costs stay linear in file size, nesting is capped, files over 5 MB are refused |
 
 ## Checks (v1)
 
@@ -121,6 +121,7 @@ flowchart LR
 12. **Rules frozen before the test split is labelled (day 9).** `bench/rules-freeze.json` holds a SHA-256 of `rules.py`, `collect.py` and `extract.py` (line endings normalised). `evaluate` refuses the test split unless they still match, and a test fails CI if they drift. So the test score can only ever measure rules v1 as frozen on dev (37/37 poisoned, 0 false alarms on 151 items). A later rules change needs a new freeze and its own row in the results, never a quiet rescore.
 13. **Intervals are Wilson, not bootstrap (day 9, chosen before the test run).** The plan said bootstrap intervals. With 4 poisoned test items a bootstrap of a proportion is unstable and collapses at 4/4; a Wilson score interval is exact enough at small n and never leaves [0, 1]. Recall and false alarms per 100 benign both carry a 95% Wilson interval.
 14. **Rules v2 after the test split was seen (day 11+).** The v1 test score stays the headline and is never re-run. Fixes for what test exposed (#31 squatting on naming styles, #32 risky recall) start with new dev cases that reproduce the problem, are tuned on dev only, and update `rules-freeze.json` in the same commit as the rules change. If v2 is scored on test, that row is labelled *after seeing the test split* and sits beside v1, not in its place.
+15. **TypeScript and JavaScript source without a parser dependency (#82).** A small tokenizer (strings, templates, comments, regex literals) and a reader for literal values cover what the official SDK uses: `tool`/`registerTool` and the prompt and resource pairs, zod schemas (type, `.describe`, `.optional`/`.default`), `fromJsonSchema`, low-level objects with an inline `inputSchema`, and server instructions. A plain name is followed to a `const`/`let`/`var` declared once in the same file, so a config object defined above the call is read; a name declared twice is not guessed. Checked against the captured listings of three official TS servers: 26 of 26 tools, same parameter names for all, 24 of 26 descriptions identical. A real TS parser (tree-sitter, or Node's TypeScript compiler) would read more, but would add a native or Node dependency to a scanner that has none, and the text that matters is in literals.
 
 ## Plan (about 10 days)
 
