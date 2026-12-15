@@ -242,3 +242,89 @@ def test_hostile_files_are_quick_or_refused(src):
 def test_template_nesting_past_the_limit_is_refused():
     with pytest.raises(CollectError, match="nested too deeply"):
         extract_source("`${" * 20_000, "evil")
+
+
+CONFIG_STYLE = """
+import { z } from "zod";
+
+export const EchoSchema = z.object({
+  message: z.string().describe("Message to echo"),
+});
+const name = "echo";
+const config: ToolConfig = {
+  title: "Echo Tool",
+  description: "Echoes back the input string",
+  inputSchema: EchoSchema,
+  annotations: { readOnlyHint: true },
+};
+const plain: JsonSchemaType = {
+  type: "object",
+  properties: { region: { type: "string", description: "A region" } },
+};
+export const register = (server: McpServer) => {
+  server.registerTool(name, config, async (args) => ({ content: [] }));
+  server.registerTool("regions", {
+    description: "Region lookup",
+    inputSchema: fromJsonSchema<Input>(plain),
+  }, handler);
+};
+"""
+
+
+def test_names_declared_once_are_followed():
+    tools = by_name(extract_source(CONFIG_STYLE, "cfg")["tools"])
+    echo = tools["echo"]
+    assert echo["title"] == "Echo Tool" and echo["description"] == "Echoes back the input string"
+    assert echo["inputSchema"]["properties"]["message"]["description"] == "Message to echo"
+    assert echo["annotations"] == {"readOnlyHint": True}
+    regions = tools["regions"]["inputSchema"]
+    assert regions["properties"]["region"]["description"] == "A region"
+
+
+def test_a_name_declared_twice_isnt_guessed():
+    src = """
+    let description = "first";
+    if (x) { description = "changed"; }
+    const description2 = "ok";
+    var description = "second";
+    server.tool("a", description, {}, f);
+    server.tool("b", description2, {}, f);
+    """
+    tools = by_name(extract_source(src, "x")["tools"])
+    assert tools["a"]["description"] == "" and tools["b"]["description"] == "ok"
+
+
+def test_imported_and_computed_names_stay_unknown():
+    src = """
+    import { DESCRIPTION } from "./text.js";
+    const built = makeDescription();
+    server.tool("a", DESCRIPTION, {}, f);
+    server.tool("b", built, {}, f);
+    """
+    assert [t["description"] for t in extract_source(src, "x")["tools"]] == ["", ""]
+
+
+def test_names_that_point_at_each_other_stop():
+    src = 'const a = b; const b = c; const c = a; const d = e; const e = "deep";\n'
+    src += "server.tool('cycle', a, {}, f); server.tool('chain', d, {}, f);"
+    tools = by_name(extract_source(src, "x")["tools"])
+    assert tools["cycle"]["description"] == "" and tools["chain"]["description"] == "deep"
+
+
+def test_one_big_constant_used_many_times_stays_quick():
+    """Converted once, not once per use. The output is big because the input really declares
+    2,000 tools of 300 parameters; collect refuses that many items later."""
+    src = (
+        "const config = {description: 'd', inputSchema: {"
+        + ", ".join(f"p{i}: z.string().describe('x')" for i in range(300))
+        + "}};\n"
+        + "server.registerTool('t', config, f);\n" * 2000
+    )
+    start = time.perf_counter()
+    out = extract_source(src, "x")
+    assert len(out["tools"]) == 2000 and time.perf_counter() - start < 5
+
+
+def test_extraction_stops_past_what_collect_accepts():
+    out = extract_source("server.tool('t', 'd', {}, f);\n" * 5000, "x")
+    assert len(out["tools"]) == 2001

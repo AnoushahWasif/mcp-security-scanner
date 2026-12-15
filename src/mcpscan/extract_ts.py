@@ -11,15 +11,17 @@ Covers the ways the official TypeScript SDK declares them:
   `inputSchema`, as returned from a tools/list handler.
 - Server instructions: `new McpServer(info, {instructions: "..."})` (or `Server`).
 
-Only literal text is read: a description built from a variable or a function call is missed,
-and a template literal's ${...} holes become {…}. The result has the same shape as a
+Only literal text is read. A plain name is followed to its `const`, `let` or `var` value
+when the file declares it exactly once (`server.registerTool(name, config, handler)` with both
+declared above); a name declared twice, imported, or built by a function call is missed. A
+template literal's ${...} holes become {…}. The result has the same shape as a
 `tools/list` capture, like the Python extractor's.
 """
 
 from pathlib import Path
 from typing import Any
 
-from mcpscan.collect import MAX_FILE_BYTES, CollectError
+from mcpscan.collect import MAX_FILE_BYTES, MAX_ITEMS, CollectError
 from mcpscan.js_tokens import Expr, Token, TooDeep, call_args, read_value, tokens
 
 TOOL_CALLS = {"tool": "tools", "prompt": "prompts", "resource": "resources"}
@@ -99,8 +101,21 @@ def zod_property(toks: list[Token], expr: Expr) -> tuple[dict, bool]:
     return schema, required
 
 
+_SHAPES: dict[int, tuple[Any, dict | None]] = {}
+
+
 def _zod_shape(toks: list[Token], value: Any) -> dict | None:
-    """A zod raw shape ({a: z.string()}) or a z.object({...}) as a JSON object schema."""
+    """A zod raw shape ({a: z.string()}) or a z.object({...}) as a JSON object schema. A
+    shape shared through a constant is converted once per file (see extract_source)."""
+    key = id(value)
+    if key in _SHAPES and _SHAPES[key][0] is value:
+        return _SHAPES[key][1]
+    result = _convert_shape(toks, value)
+    _SHAPES[key] = (value, result)  # holding value keeps its id from being reused
+    return result
+
+
+def _convert_shape(toks: list[Token], value: Any) -> dict | None:
     if isinstance(value, Expr):  # z.object({...}), maybe with .strict() and the like
         top = list(_top_level(toks, value))
         for n, (_, t) in enumerate(top):
@@ -210,6 +225,91 @@ def _definition(toks: list[Token], method: str, args: list[Any]) -> tuple[str, d
     return key, entry
 
 
+MAX_HOPS = 4  # const a = b; const b = c; ... and cycles stop here
+
+
+class Names:
+    """Values of names declared once in the file, read when first asked for."""
+
+    def __init__(self, toks: list[Token]):
+        self.toks = toks
+        self.at: dict[str, int] = {}
+        twice: set[str] = set()
+        n = len(toks)
+        for i, t in enumerate(toks[:-2]):
+            if t.kind != "name" or t.value not in ("const", "let", "var"):
+                continue
+            name = toks[i + 1]
+            if name.kind != "name":
+                continue  # destructuring: const { z } = ...
+            j = i + 2
+            if toks[j].value == ":":  # a type annotation: find the = after it
+                j = skip_expression_to_equals(toks, j + 1, min(n, j + 200))
+            if j < n and toks[j].kind == "punct" and toks[j].value == "=":
+                if name.value in self.at:
+                    twice.add(name.value)
+                self.at[name.value] = j + 1
+        for name in twice:
+            del self.at[name]
+        self._done: dict[str, Any] = {}
+
+    def resolve(self, value: Any, hops: int = 0) -> Any:
+        """The value with plain names replaced by what they were declared as, inside objects
+        and arrays too. Each name is worked out once, so repeated use stays cheap."""
+        if isinstance(value, Expr) and value.end - value.start == 1:
+            token = self.toks[value.start]
+            if token.kind == "name" and token.value in self.at and hops < MAX_HOPS:
+                if token.value not in self._done:
+                    self._done[token.value] = value  # a cycle back here stays a name
+                    raw, _ = read_value(self.toks, self.at[token.value])
+                    self._done[token.value] = self.resolve(raw, hops + 1)
+                return self._done[token.value]
+            return value
+        paren = self._json_schema_call(value) if isinstance(value, Expr) else None
+        if paren is not None:
+            # fromJsonSchema(schema): the SDK's wrapper for a plain JSON Schema input
+            args, _ = call_args(self.toks, paren)
+            return self.resolve(args[0], hops + 1) if args and hops < MAX_HOPS else value
+        if isinstance(value, dict):
+            return {k: self.resolve(v, hops) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self.resolve(v, hops) for v in value]
+        return value
+
+    def _json_schema_call(self, value: Expr) -> int | None:
+        """Where the `(` is, if the expression is `fromJsonSchema<T>(...)` and nothing more."""
+        toks = self.toks
+        if toks[value.start].value != "fromJsonSchema" or toks[value.end - 1].value != ")":
+            return None
+        i = value.start + 1
+        if i < value.end and toks[i].value == "<":  # a type argument
+            depth = 0
+            while i < value.end:
+                depth += {"<": 1, ">": -1}.get(toks[i].value, 0)
+                i += 1
+                if depth == 0:
+                    break
+        return i if i < value.end and toks[i].value == "(" else None
+
+
+def skip_expression_to_equals(toks: list[Token], i: int, end: int) -> int:
+    """The index of the `=` that ends a type annotation, or `end` if there's none."""
+    depth = 0
+    while i < end:
+        t = toks[i]
+        if t.kind == "punct":
+            if t.value in "([{<":
+                depth += 1
+            elif t.value in ")]}>":
+                depth -= 1
+            elif depth == 0 and t.value == "=":
+                return i
+            elif depth == 0 and t.value in (";", ","):
+                return end
+        i += 1
+    return end
+
+
 def _low_level_tools(toks: list[Token]) -> list[dict]:
     """Object literals with name, description and an inline inputSchema. One pass finds the
     object around each `inputSchema:`; each is read once, and objects inside one already read
@@ -268,7 +368,10 @@ def extract_source(source: str, server: str) -> dict:
     except TooDeep:
         raise CollectError(f"{server}: nested too deeply to read") from None
     out: dict = {"server": server, "tools": [], "prompts": [], "resources": []}
+    names = Names(toks)
+    _SHAPES.clear()
     read_to = -1
+    found_count = 0
     n = len(toks)
     for i, t in enumerate(toks):
         if i < read_to or t.kind != "name" or i + 1 >= n or toks[i + 1].value != "(":
@@ -276,16 +379,20 @@ def extract_source(source: str, server: str) -> dict:
         after_dot = i > 0 and toks[i - 1].value in (".", "?.")
         if after_dot and (t.value in TOOL_CALLS or t.value in REGISTER_CALLS):
             args, read_to = call_args(toks, i + 1)
-            found = _definition(toks, t.value, args)
+            found = _definition(toks, t.value, names.resolve(args))
             if found:
                 key, entry = found
                 out.setdefault(key, []).append(_plain(entry))
+                found_count += 1
+                if found_count > MAX_ITEMS:
+                    break  # collect refuses this many anyway; no point building more
         elif t.value in SERVER_CLASSES and i > 0 and toks[i - 1].value == "new":
             args, _ = call_args(toks, i + 1)
             options = args[1] if len(args) > 1 and isinstance(args[1], dict) else {}
             if _text(options.get("instructions")):
                 out["instructions"] = options["instructions"]
     out["tools"] += _low_level_tools(toks)
+    _SHAPES.clear()
     return out
 
 
