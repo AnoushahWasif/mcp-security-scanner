@@ -16,9 +16,10 @@ and a template literal's ${...} holes become {…}. The result has the same shap
 `tools/list` capture, like the Python extractor's.
 """
 
+from pathlib import Path
 from typing import Any
 
-from mcpscan.collect import CollectError
+from mcpscan.collect import MAX_FILE_BYTES, CollectError
 from mcpscan.js_tokens import Expr, Token, TooDeep, call_args, read_value, tokens
 
 TOOL_CALLS = {"tool": "tools", "prompt": "prompts", "resource": "resources"}
@@ -286,3 +287,17 @@ def extract_source(source: str, server: str) -> dict:
                 out["instructions"] = options["instructions"]
     out["tools"] += _low_level_tools(toks)
     return out
+
+
+SUFFIXES = {".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"}
+
+
+def extract_file(path: Path, server: str | None = None) -> dict:
+    size = path.stat().st_size
+    if size > MAX_FILE_BYTES:
+        raise CollectError(f"{path.name} is {size:,} bytes, over the {MAX_FILE_BYTES:,} cap")
+    try:
+        source = path.read_bytes().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise CollectError(f"{path.name} isn't UTF-8") from None
+    return extract_source(source, server or path.parent.name)
