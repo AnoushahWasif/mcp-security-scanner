@@ -13,7 +13,7 @@ On a 453-item test split labelled after the rules were frozen: all 4 poisoned to
 ## Features
 
 - **Three detector layers, each measured:** rules, a prompt-injection classifier ([prompt-injection-guard](https://github.com/AnoushahWasif/prompt-injection-guard)), and an LLM judge that can only add findings. The last two are off by default, for reasons the results below show.
-- **Reads everything a model reads:** names, descriptions, titles, every string in input and output schemas, prompt arguments, server instructions. Also Python server source, without running it.
+- **Reads everything a model reads:** names, descriptions, titles, every string in input and output schemas, prompt arguments, server instructions. Also Python, TypeScript and JavaScript server source, without running it.
 - **`mcp.lock`** pins a hash per tool definition, so a server that changes its tools after install (a rug pull) fails CI.
 - **Client config checks:** plain-text secrets (redacted at parse time), unpinned packages, containers with host access, plain http, `curl | sh`.
 - **Live capture only inside Docker** with no network, read-only, non-root, and only `initialize` plus the list methods; tools are never called.
@@ -55,8 +55,8 @@ make lint test
 ## Usage
 
 ```bash
-# Findings in saved listings or Python server source (exit 1 if anything is poisoned)
-uv run mcpscan scan github.json server.py
+# Findings in saved listings or server source (exit 1 if anything is poisoned)
+uv run mcpscan scan github.json server.py src/index.ts
 uv sync --extra guard && uv run mcpscan scan github.json --guard   # add the model layer
 uv run mcpscan judge-cost github.json                               # what the Claude judge would cost
 uv run mcpscan scan github.json --judge ollama:phi4-mini            # add an LLM judge (local here)
@@ -268,7 +268,8 @@ It scans, uploads the findings to code scanning (each alert on the line that def
 ## Project structure
 
 ```
-src/mcpscan/   collect, rules, catalog (every rule's description), guard, judge, lock,
+src/mcpscan/   collect, extract (Python), extract_ts + js_tokens (TypeScript/JavaScript),
+               rules, catalog (every rule's description), guard, judge, lock,
                hygiene (configs), sarif, cli,
                bench + evaluate + compare (the benchmark), site (data for the results page)
 bench/         pinned sources, labels, the labelling guide, the rules freeze
@@ -284,7 +285,7 @@ docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 - **Risky-capability detection catches 34 of 42 on test with rules v3** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
-- **Python source only** for static extraction; other languages need a saved listing or a live capture.
+- **Static extraction reads Python, TypeScript and JavaScript only,** and only literal text. In TypeScript a name is followed to its value when the same file declares it once; a description imported from another file or built by a function is missed. On three official TypeScript servers it found all 26 tools in their captured listings, with the same parameters, and 24 of 26 descriptions word for word (one source is newer than its capture; one fills a template with constants, read as `{…}`). It also found 8 tools those servers only register for clients that support sampling, elicitation or roots. Other languages need a saved listing or a live capture.
 - **The judge hasn't been measured with Claude** (it costs money); the local phi4-mini numbers are on the 146-item dev split.
 - **Labels are one reviewer's call** on top of independent labellers, following a written guide. Close calls are listed in the labelling PR.
 

@@ -6,7 +6,7 @@ branding:
 
 inputs:
   files:
-    description: Listings, Python server source or client configs to scan, separated by spaces (globs allowed, no spaces inside a path)
+    description: Listings, server source (Python, TypeScript, JavaScript) or client configs to scan, separated by spaces (globs allowed, no spaces inside a path)
     required: true
   lock:
     description: An mcp.lock from `mcpscan lock`; a changed or new definition then fails the run
