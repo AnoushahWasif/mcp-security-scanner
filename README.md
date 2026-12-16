@@ -264,6 +264,8 @@ steps:
       lock: mcp.lock          # optional: fail when a tool definition changes
 ```
 
+Releases are listed in [CHANGELOG.md](CHANGELOG.md); pin the commit sha a release tag points to, not the tag itself, since a tag can be moved.
+
 It scans, uploads the findings to code scanning (each alert on the line that defines the tool or server), and only then fails the job, so the alerts are there to explain a red build. Inputs: `files`, `lock`, `sarif-file`, `upload`, `fail-on-findings`. Pull requests from forks and Dependabot get a read-only token, so set `upload` to false for them (see [.github/workflows/mcpscan.yml](.github/workflows/mcpscan.yml), which runs the action on this repo's six captured official servers: 2 notes, `fetch` and `get-env`, lock clean).
 
 ## Project structure
