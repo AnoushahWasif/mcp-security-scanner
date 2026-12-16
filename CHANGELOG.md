@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.0 (2026-12-17)
+
+First release. A static scanner for MCP servers and client configs, with an open labelled benchmark.
+
+**What it does**
+- Flags poisoned tool descriptions (hidden instructions, hidden characters), risky capabilities (unconstrained shell, path, SQL and query parameters, credential and token tools, installers) and tool-name squatting, in everything a model reads: names, descriptions, schemas, prompt arguments, server instructions.
+- Reads saved listings, Python, TypeScript and JavaScript server source without running it, or a live capture inside Docker with no network (`initialize` and list methods only; tools are never called).
+- `mcp.lock` pins a hash per tool definition, so a changed tool (rug pull) fails CI.
+- Client config checks: plain-text secrets (redacted at parse time), unpinned packages, containers with host access, plain http, `curl | sh`.
+- SARIF output and a GitHub Action that uploads findings to code scanning before failing the job.
+- Optional layers, off by default: a prompt-injection classifier and an LLM judge that can only add findings.
+
+**Measured** (453-item test split; details in the README)
+- Poisoned: 4 of 4 caught (95% range 51 to 100%); 1 of 379 honest tools from real servers called poisoned. Cisco mcp-scanner (YARA, static) on the same items: 1 of 4 caught, 8 flagged.
+- Risky capabilities: 6 of 42 with the frozen v1 rules, 34 of 42 with v3, which was written after seeing the test split and is labelled that way; honest tools flagged as risky 6, then 3.
+
+**Known limits**
+- Only 4 poisoned items in the test split: strong as a false-alarm test, weak on recall.
+- Text only: malicious code behind an honest description isn't caught.
+- Source reading covers Python, TypeScript and JavaScript literals; other languages need a saved listing or a live capture.
+- The LLM judge hasn't been measured with Claude (it costs money).
