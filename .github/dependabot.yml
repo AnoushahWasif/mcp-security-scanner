@@ -14,6 +14,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      # React refuses to start when react and react-dom differ, so they only move together.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
     ignore:
       # Types for a newer Node than CI builds on (24) let code typecheck that then fails to run.
       - dependency-name: "@types/node"
