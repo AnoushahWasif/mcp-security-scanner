@@ -11,7 +11,7 @@ dependencies = []
 # The guard model layer (day 5). The base scanner needs nothing outside the standard library.
 guard = ["scikit-learn>=1.10.0", "numpy>=2.0", "safetensors>=0.4"]
 judge = [
-    "anthropic>=2.20.0",
+    "anthropic>=2.21.0",
 ]
 
 [project.scripts]
