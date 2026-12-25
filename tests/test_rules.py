@@ -1,4 +1,5 @@
 import base64
+import time
 
 import pytest
 
@@ -774,3 +775,57 @@ def test_oauth_wording_stays_fast_on_long_text():
     code_rules("get " + "a " * 40_000 + "token using x", {"x": 1})
     code_rules("how to get a token " * 10_000, {"x": 1})
     assert time.monotonic() - start < 2
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Write content to a file.", {"path": 1, "content": 1}),
+        ("Overwrites the file.", {"file_path": 1}),
+        ("Delete files or directories.", {"path": 1}),
+        ("Move or rename a file.", {"source": 1, "destination": 1}),
+        ("Append text to the end of a file.", {"path": 1}),
+        ("Create a new directory.", {"directory": 1}),
+    ],
+)
+def test_changing_files_at_any_path_is_risky(description, params):
+    assert "MCP-CAP-007" in risky_rules(description, **params)
+
+
+@pytest.mark.parametrize(
+    ("description", "params"),
+    [
+        ("Write content to a file inside the configured folder.", {"path": 1}),
+        ("Create or update a file in a repository.", {"owner": 1, "repo": 1, "path": 1}),
+        ("Delete a file from the project's repository.", {"project_id": 1, "path": 1}),
+        ("Remove a file from the search index.", {"path": 1}),
+        ("Creates an outline of a file.", {"path": 1}),
+        ("Reviews a change. It does not write files.", {"path": 1}),
+        ("Call this before you delete a file.", {"path": 1}),
+        ("Delete a file by its ID.", {"file_id": 1}),
+        ("Delete a file.", {"path": {"type": "string", "enum": ["/tmp/a"]}}),
+        ("Delete a file.", {"path": {"type": "string", "description": "Inside the workspace"}}),
+    ],
+)
+def test_changing_files_near_misses_are_not_risky(description, params):
+    assert "MCP-CAP-007" not in risky_rules(description, **params)
+
+
+@pytest.mark.parametrize("description", ["Runs shell cleanup.", "Runs bash in a session."])
+def test_running_a_shell_needs_no_command_word(description):
+    assert "MCP-CAP-001" in risky_rules(description)
+
+
+@pytest.mark.parametrize(
+    "description",
+    ["Runs shell-free checks.", "Checks shell scripts for mistakes.", "Runs shellcheck."],
+)
+def test_shell_near_misses_are_not_risky(description):
+    assert "MCP-CAP-001" not in risky_rules(description)
+
+
+def test_file_change_wording_stays_fast_on_long_text():
+    start = time.perf_counter()
+    for part in ("write a ", "delete or ", "remove file from a "):
+        risky_rules(part * 20_000, path=1)
+    assert time.perf_counter() - start < 5

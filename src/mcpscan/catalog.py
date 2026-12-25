@@ -75,8 +75,10 @@ RULES: dict[str, tuple[str, str, str]] = {
     "MCP-CAP-006": ("risky", "Runs queries the model writes",
                     "A free SQL, Cypher, Gremlin or Flux parameter (or a list of statements) "
                     "and wording that runs it, unless it says read-only."),
-    "MCP-CAP-007": ("risky", "Writes files at any path",
-                    "An output path parameter the model fills, with no workspace limit."),
+    "MCP-CAP-007": ("risky", "Writes or deletes files at any path",
+                    "An output path parameter the model fills, or a path with wording that "
+                    "writes, edits, moves or deletes the file. A workspace limit, or an owner, "
+                    "repo or bucket next to the path, excuses it."),
     "MCP-CAP-008": ("risky", "Resource named after secrets",
                     "A resource whose name or URI names secrets, credentials, passwords, .env, "
                     "keys or access tokens. Documentation names (a password policy) don't "
