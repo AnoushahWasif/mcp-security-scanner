@@ -469,3 +469,32 @@ def test_lock_refuses_a_config_without_definitions(tmp_path, capsys):
 def test_inventory_of_a_config_without_servers_is_not_an_empty_listing(tmp_path, capsys):
     assert cli.main(["inventory", str(_json(tmp_path, {"mcpServers": {}}))]) == 0
     assert json.loads(capsys.readouterr().out)["listings"] == []
+
+
+@pytest.mark.parametrize(
+    ("data", "code", "expected"),
+    [
+        ({"tools": [POISONED]}, 1, "DO NOT CONNECT"),
+        ({"mcpServers": {"r": {"url": "http://mcp.example.com"}}}, 1, "FIX FIRST"),
+        ({"mcpServers": {"t": {"command": "uvx", "args": ["x"]}}}, 0, "REVIEW"),
+        ({"tools": [{"name": "add", "description": "Add two numbers."}]}, 0, "NOTHING FOUND"),
+        ({"tools": []}, 0, "NOTHING SCANNED"),
+        ({"mcpServers": {"x": {}}}, 2, "INCOMPLETE"),
+        ({"mcpServers": {"x": {}}, "tools": [POISONED]}, 2, "DO NOT CONNECT"),
+    ],
+)
+def test_the_last_line_says_what_to_do(tmp_path, capsys, data, code, expected):
+    path = str(_json(tmp_path, data))
+    assert cli.main(["scan", path]) == code
+    assert capsys.readouterr().out.splitlines()[-1].startswith(expected)
+    assert cli.main(["scan", path, "--json"]) == code
+    assert json.loads(capsys.readouterr().out)["verdict"].startswith(expected)
+
+
+def test_a_changed_definition_has_its_own_verdict(tmp_path, capsys):
+    path = _json(tmp_path, {"tools": [{"name": "add"}]})
+    pinned = tmp_path / "mcp.lock"
+    cli.main(["lock", str(path), "-o", str(pinned)])
+    path.write_text(json.dumps({"tools": [{"name": "add", "description": "Adds."}]}))
+    assert cli.main(["scan", str(path), "--lock", str(pinned)]) == 1
+    assert "changed since they were locked" in capsys.readouterr().out

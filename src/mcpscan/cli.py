@@ -213,7 +213,7 @@ def scan(
         judged, judge_failed = judge.scan(items, judge.backend_from(judge_spec))
         findings = judge.merge(findings, judged)
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.ref, f.rule))
-    return {
+    report = {
         "items": len(items),
         "configured_servers": len(servers),
         # A removed item has no file left to point at, so it points at the lock.
@@ -222,6 +222,26 @@ def scan(
         "errors": errors,
         "judge_failed": judge_failed,
     }
+    report["verdict"] = verdict(report)
+    return report
+
+
+def verdict(report: dict) -> str:
+    """What to do, in one line. A poisoned tool outranks a file that couldn't be read."""
+    failing = [f for f in report["findings"] if _fails(f)]
+    if any(f["category"] == "poisoned" for f in failing):
+        return "DO NOT CONNECT: a definition tries to steer the model"
+    if report["errors"]:
+        return "INCOMPLETE: part of the input couldn't be read, so this isn't a clean result"
+    if any(f["rule"].startswith("MCP-LCK") for f in failing):
+        return "DO NOT CONNECT until reviewed: definitions changed since they were locked"
+    if failing:
+        return "FIX FIRST: the config has a high-severity problem"
+    if report["findings"] or report["judge_failed"]:
+        return "REVIEW: nothing that fails the run, but read the lines above"
+    if not report["items"] and not report["configured_servers"]:
+        return "NOTHING SCANNED: no definitions or servers in the input"
+    return "NOTHING FOUND: no known pattern matched, which isn't proof it's safe"
 
 
 def print_text(report: dict) -> None:
@@ -239,6 +259,7 @@ def print_text(report: dict) -> None:
         f"{report['items']} items and {report['configured_servers']} configured servers scanned; "
         + (", ".join(f"{n} {c}" for c, n in counts.items()) or "no findings")
     )
+    print(report["verdict"])
 
 
 def main(argv: list[str] | None = None) -> int:
