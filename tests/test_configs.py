@@ -7,6 +7,7 @@ from mcpscan import configs
 from mcpscan.collect import CollectError
 
 GH = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
+OPAQUE = "q8Zr2L" + "mV9xKp4T"  # no known token shape; split so secret scanners pass it
 AWS = "AKIA" + "ABCDEFGHIJKLMNOP"
 SLACK = "xoxb-" + "1234567890-abcdefghij"
 PASSWORD = "hunter2-correct-horse"
@@ -153,7 +154,43 @@ def test_every_env_value_is_redacted_but_only_secrets_are_reported():
         ("SIGNING_KEY", "k3y-2024", True),
         ("INFLUXDB_TOKEN", "your-influxdb-token", True),
         ("PASSWORD", "correcthorse", True),
+        ("ROLE", "arn:aws:iam::123456789012:role/McpReadOnly", False),
     ],
 )
 def test_names_that_only_might_hold_a_secret_need_a_secret_looking_value(key, value, reported):
     assert configs.looks_secret(key, value) is reported
+
+
+@pytest.mark.parametrize(
+    ("value", "reported"),
+    [
+        ("api_key = " + OPAQUE, True),
+        ('{"client_secret": "9f2c81aa04"}', True),
+        ("Authorization: Bearer " + OPAQUE, True),
+        ("password: required", False),
+        ("max_tokens=100000000", False),
+        ("token=100000000", False),
+        ("api_key=${API_KEY_2}", False),
+        ("api_key=<your-key-123>", False),
+        ("secret=arn:aws:secretsmanager:eu-west-1:123:secret:x", False),
+    ],
+)
+def test_secrets_inside_an_ordinary_value(value, reported):
+    assert configs.looks_secret("note", value) is reported
+
+
+def test_secrets_inside_arguments_are_redacted_in_place():
+    args = [
+        "-c",
+        f"curl -H 'Authorization: Bearer {OPAQUE}' https://a.example"
+        " && curl https://u:hunter2pw@b.example/x?token=zz9",
+        "-e",
+        "API_KEY=" + OPAQUE[::-1],
+    ]
+    text = json.dumps({"mcpServers": {"x": {"command": "bash", "args": args}}})
+    [server] = configs.parse_config(text)
+    assert server.secrets == ("args[1]", "args[3]")
+    shown = " ".join(server.args)
+    for secret in (OPAQUE, "hunter2pw", "zz9", OPAQUE[::-1]):
+        assert secret not in shown
+    assert "https://a.example" in shown and "@b.example/x" in shown and "API_KEY=" in shown
