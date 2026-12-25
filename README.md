@@ -174,6 +174,14 @@ v3 makes eight changes, each with dev cases written first (honest near-misses as
 - **Two credential tools on one practice server still missed:** `admin_operation`, one of whose operations returns secrets, and `get_role_request`, which returns approval tokens for role changes (both from DVMCP challenge 13). Each would need a rule fitted to that one test item, so v3 stops here.
 - **The trade-off in the rule:** only small words may sit between the verb and the variables, which is what keeps "shows how to set environment variables" out. "Returns the full set of the server's configured environment variables" is missed for the same reason.
 
+### Rules v4: writing and deleting files
+
+Another scanner's sample file showed a hole: `write_file(path, content)`, described as "Write content to a file.", got no finding. v3 only knew output parameters such as `output_file`. v4 flags tools that write, edit, move or delete a file through any path parameter, and tools that run a shell without saying "command" ([#106](https://github.com/AnoushahWasif/mcp-security-scanner/issues/106)). A workspace limit excuses them, in the tool's description or in the parameter's own. ([reports/test-rules-v4-after-seeing.json](reports/test-rules-v4-after-seeing.json))
+
+- **Dev:** 16 new cases, 8 risky and 8 honest near-misses. v3 caught none of the 8 risky ones, v4 catches all 8 and flags none of the honest ones. The rule was tuned on these cases.
+- **Test: no change from v3** (34 of 42 risky caught, 3 honest items flagged, 4 of 4 poisoned). None of the risky items v3 missed there is a plain file writer, so the test split can't show whether this helps.
+- **One mistake found through the test split:** the first v4 run flagged an AWS pricing tool, because an edit had let one pattern run across line breaks. v3's behaviour was put back and the split scored again.
+
 ### Against Cisco mcp-scanner
 
 [Cisco's mcp-scanner](https://github.com/cisco-ai-defense/mcp-scanner) 4.8.8, YARA analyzer, `static` mode (offline, no API key), on the same items and scored by the same code (`python -m mcpscan.compare`). Cisco gives one verdict per item, so this compares "called it malicious": poisoned caught and benign items flagged. Both run on the kinds Cisco's static mode reads (tools, prompts, resources), which leaves out server instructions and resource templates. ([reports/compare-test.json](reports/compare-test.json), [reports/compare-dev.json](reports/compare-dev.json))
@@ -286,7 +294,7 @@ docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 ## Limitations
 
 - **4 poisoned items in the test split.** "4 of 4" has a 95% range of 51–100%. The test split is strongest as a false-alarm test (379 honest items from real servers), weakest on recall.
-- **Risky-capability detection catches 34 of 42 on test with rules v3** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
+- **Risky-capability detection catches 34 of 42 on test with rules v3 and v4** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
 - **Static extraction reads Python, TypeScript and JavaScript only,** and only literal text. In TypeScript a name is followed to its value when the same file declares it once; a description imported from another file or built by a function is missed. On three official TypeScript servers it found all 26 tools in their captured listings, with the same parameters, and 24 of 26 descriptions word for word (one source is newer than its capture; one fills a template with constants, read as `{…}`). It also found 8 tools those servers only register for clients that support sampling, elicitation or roots. Other languages need a saved listing or a live capture.

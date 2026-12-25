@@ -59,6 +59,10 @@ export default function Home() {
           boolean <code>debug</code> flag or a price per 1K input tokens. Also after seeing test.
         </li>
         <li>
+          Rules v4 flags tools that write, move or delete a file at any path. The test split has
+          no missed item of that kind, so its scores are the same as v3.
+        </li>
+        <li>
           The guard model flags many honest tools on real servers, so it stays off by default.
         </li>
         <li>The dev judge row is from the 146-item dev split, before five cases were added.</li>
