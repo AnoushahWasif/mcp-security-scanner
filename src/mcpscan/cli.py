@@ -12,6 +12,7 @@ mcpscan capture --image IMG --name N -- CMD...  list a server's tools inside Doc
 import argparse
 import json
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from mcpscan import (
@@ -49,37 +50,116 @@ def is_config_file(path: Path) -> bool:
         return path.name.endswith("mcp.json")  # let the config parser explain the error
 
 
-def inventory(paths: list[Path]) -> dict:
-    report: dict = {"listings": [], "configs": [], "errors": []}
+@dataclass
+class Loaded:
+    """Everything one file holds. A file can be a config and a listing at once."""
+
+    is_config: bool = False
+    servers: list = field(default_factory=list)
+    items: list = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+
+
+def _definitions(data: dict, where: str, skipped: list[str]) -> dict:
+    """The part of a config object that is a tool listing.
+
+    Clients use the same keys for settings: Gemini CLI has a `tools` object, Copilot a list of
+    allowed tool names. Those aren't definitions, so they're named as skipped, not refused.
+    """
+    listing = {}
+    for key in collect.KINDS:
+        value = data.get(key)
+        if isinstance(value, list) and any(isinstance(entry, dict) for entry in value):
+            listing[key] = value
+        elif value:
+            skipped.append(f"'{where}{key}' isn't a list of definitions, so it wasn't scanned")
+    if isinstance(data.get("instructions"), str) and data["instructions"]:
+        listing["instructions"] = data["instructions"]
+    return listing
+
+
+def load(path: Path) -> Loaded:
+    """Listing, server source, client config, or a config with definitions in it."""
+    loaded = Loaded()
+    try:
+        if not is_config_file(path):
+            loaded.items = load_items(path)
+            return loaded
+        loaded.is_config = True
+        data = configs.read_object(path)
+    except (CollectError, OSError) as exc:
+        loaded.errors.append(str(exc))
+        return loaded
+    # Each part is read on its own: a broken one is an error, but doesn't hide the others.
+    try:
+        loaded.servers = configs.servers_in(data, source=path.name)
+    except CollectError as exc:
+        loaded.errors.append(str(exc))
+    listings = [(path.stem, _definitions(data, "", loaded.skipped))]
+    servers = data.get("mcpServers", data.get("servers"))
+    if isinstance(servers, dict):
+        listings += [
+            (name, _definitions(raw, f"{name}.", loaded.skipped))
+            for name, raw in servers.items()
+            if isinstance(raw, dict)
+        ]
+    for name, listing in listings:
+        if listing:
+            try:
+                loaded.items += collect.parse_listing(listing, server=name)
+            except CollectError as exc:
+                loaded.errors.append(str(exc))
+    return loaded
+
+
+def load_definitions(paths: list[Path]) -> list:
+    """Items only, for commands that need every definition or nothing."""
+    items = []
     for path in paths:
-        try:
-            if is_config_file(path):
-                for server in configs.load_config(path):
-                    report["configs"].append(
-                        {
-                            "file": str(path),
-                            "server": server.name,
-                            "transport": server.transport,
-                            "command": " ".join([server.command, *server.args]).strip(),
-                            "url": server.url,
-                            "plainTextSecrets": list(server.secrets),
-                        }
-                    )
-            else:
-                items = load_items(path)
-                counts: dict[str, int] = {}
-                for item in items:
-                    counts[item.kind] = counts.get(item.kind, 0) + 1
-                report["listings"].append(
-                    {
-                        "file": str(path),
-                        "server": items[0].server if items else path.stem,
-                        "counts": counts,
-                        "texts": sum(len(i.texts) for i in items),
-                    }
-                )
-        except (CollectError, OSError) as exc:
-            report["errors"].append({"file": str(path), "error": str(exc)})
+        loaded = load(path)
+        if loaded.errors:
+            raise CollectError(loaded.errors[0])
+        if loaded.is_config and not loaded.items:
+            raise CollectError(f"{path.name} is a client config with no tool definitions in it")
+        items += loaded.items
+    return items
+
+
+def inventory(paths: list[Path]) -> dict:
+    report: dict = {"listings": [], "configs": [], "skipped": [], "errors": []}
+    for path in paths:
+        loaded = load(path)
+        for server in loaded.servers:
+            report["configs"].append(
+                {
+                    "file": str(path),
+                    "server": server.name,
+                    "transport": server.transport,
+                    "command": " ".join([server.command, *server.args]).strip(),
+                    "url": server.url,
+                    "plainTextSecrets": list(server.secrets),
+                }
+            )
+        by_server: dict[str, list] = {}
+        for item in loaded.items:
+            by_server.setdefault(item.server, []).append(item)
+        if not by_server and not loaded.is_config and not loaded.errors:
+            by_server[path.stem] = []  # an empty listing is still a listing
+        for name, items in by_server.items():
+            counts: dict[str, int] = {}
+            for item in items:
+                counts[item.kind] = counts.get(item.kind, 0) + 1
+            report["listings"].append(
+                {
+                    "file": str(path),
+                    "server": name,
+                    "counts": counts,
+                    "texts": sum(len(i.texts) for i in items),
+                }
+            )
+        report["skipped"] += [{"file": str(path), "reason": r} for r in loaded.skipped]
+        report["errors"] += [{"file": str(path), "error": e} for e in loaded.errors]
     return report
 
 
@@ -108,20 +188,16 @@ def scan(
     judge_spec: str | None = None,
     lock_path: Path | None = None,
 ) -> dict:
-    items, servers, errors = [], [], []
+    items, servers, skipped, errors = [], [], [], []
     origin: dict[str, str] = {}  # finding ref -> the file it came from, for SARIF locations
     for path in paths:
-        try:
-            if is_config_file(path):
-                loaded = configs.load_config(path)
-                servers.extend(loaded)
-                origin.update({f"{s.source}/config/{s.name}": str(path) for s in loaded})
-            else:
-                loaded = load_items(path)
-                items.extend(loaded)
-                origin.update({i.ref: str(path) for i in loaded})
-        except (CollectError, OSError) as exc:
-            errors.append({"file": str(path), "error": str(exc)})
+        loaded = load(path)
+        servers += loaded.servers
+        items += loaded.items
+        origin.update({f"{s.source}/config/{s.name}": str(path) for s in loaded.servers})
+        origin.update({i.ref: str(path) for i in loaded.items})
+        skipped += [{"file": str(path), "reason": r} for r in loaded.skipped]
+        errors += [{"file": str(path), "error": e} for e in loaded.errors]
     findings = rules.scan(items) + hygiene.check(servers)
     if lock_path is not None:
         try:
@@ -142,6 +218,7 @@ def scan(
         "configured_servers": len(servers),
         # A removed item has no file left to point at, so it points at the lock.
         "findings": [{**f.__dict__, "file": origin.get(f.ref, str(lock_path))} for f in findings],
+        "skipped": skipped,
         "errors": errors,
         "judge_failed": judge_failed,
     }
@@ -151,6 +228,8 @@ def print_text(report: dict) -> None:
     for f in report["findings"]:
         print(f"{f['severity'].upper():6} {f['rule']}  {f['ref']}  [{f['where']}]")
         print(f"       {f['message']}" + (f": {f['evidence']}" if f["evidence"] else ""))
+    for s in report["skipped"]:
+        print(f"NOTE   {s['file']}: {s['reason']}")
     for e in report["errors"]:
         print(f"ERROR  {e['file']}: {e['error']}")
     counts = {}
@@ -222,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if report["errors"] else 0
 
     if args.command == "judge-cost":
-        items = [i for path in args.files for i in load_items(path)]
+        items = load_definitions(args.files)
         print(json.dumps({"normal": judge.estimate(items), "batch": judge.estimate(items, True)}))
         return 0
 
@@ -246,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "lock":
         try:
-            items = [i for path in args.files for i in load_items(path)]
+            items = load_definitions(args.files)
             text = lock.dumps(lock.build(items))
         except (CollectError, OSError) as exc:
             # Never write a partial lock: it would pin whatever happened to parse.
