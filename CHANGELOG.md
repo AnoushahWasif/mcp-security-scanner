@@ -7,6 +7,8 @@
 - Secrets written inside a longer value (`"note": "api_key = ..."`, `-e API_KEY=...`) are found. In arguments only the secret is redacted, not the whole argument, so a token no longer hides a `curl | sh` next to it.
 - AWS ARNs in env aren't called secrets.
 
+- `write_file(path, content)` and other tools that write, edit, move or delete a file at any path are flagged (MCP-CAP-007), and so are tools that run a shell without the word "command" (MCP-CAP-001). Rules v4; the test split scores the same as v3.
+
 **Added**
 - MCP-CFG-006: a start command that calls a URL. High when it sends local data, medium otherwise.
 

@@ -286,8 +286,12 @@ def parameters(item: Item):
 
 RISKY_PATTERNS = [
     ("MCP-CAP-001", "runs commands or code",
-     r"\b(shell|exec|execute|executes|eval)\b.{0,40}\b(command|code|script|python)|"
+     # v4: a linter names shell scripts without running them
+     r"(?<!check )(?<!checks )(?<!lint )(?<!lints )(?<!format )(?<!formats )"
+     r"\b(shell|exec|execute|executes|eval)\b[^.\n]{0,40}\b(command|code|script|python)|"
      r"\brun(s)? (a |any )?(shell )?command|^run shell$|^sandbox run$|^exec python$"
+     # v4: "runs shell cleanup", "runs bash in a session". Not "shell-free" or "shell scripts for".
+     r"|\bruns? (a |an |any )?(shell|bash|powershell)\b(?!-)"
      # passthrough: whatever operation the model names goes straight to the API
      r"|\bcall(s)? any\b.{0,30}\b(operation|api|endpoint|action)"),
     ("MCP-CAP-002", "reads arbitrary files",
@@ -421,6 +425,22 @@ PATH_LIMIT = re.compile(
 )
 
 
+# v4: writing, moving or deleting through a plain path parameter. Only small words may sit
+# between the verb and the file, so "creates an outline of a file" doesn't count, and taking a
+# file out of an index or a queue leaves the file alone.
+CHANGES_FILES = re.compile(
+    r"(?<!not )(?<!never )(?<!before you )(?<!without )"
+    r"\b(write|overwrite|append|edit|modify|delete|remove|erase|move|rename|create)s? "
+    r"((a|an|the|any|one|or|and|more|new|existing|given|text|data|content|contents|to|into|of|end"
+    r"|write|overwrite|append|edit|modify|delete|remove|move|rename|update|create|copy) ){0,6}"
+    r"(files?|director(y|ies)|folders?)\b"
+    r"(?! (from|in|to) (the |an? )?(\w{1,20} ){0,2}(index|cache|queue|list|context|cart|staging)\b)"
+)
+CHANGE_PATH_PARAMS = READ_PATH_PARAMS | DIR_PARAMS | {"source", "destination", "target_path"}
+# A path next to one of these is in a remote repo or site, as with REMOTE_PLACE_PARAMS.
+REMOTE_PROJECT_PARAMS = {"project_id", "site_id", "container"}
+
+
 # v3: installing a package runs its code, so a tool that installs or loads whatever name the
 # model writes is a way in for typosquatted and backdoored packages.
 CODE_NAME_PARAMS = {
@@ -439,6 +459,19 @@ INSTALLS_CODE = re.compile(
 CODE_LIMIT = re.compile(r"\bapproved\b|allow-?list|\blockfile\b|\bbuilt-in\b")
 
 
+def _limited_params(item: Item) -> set[str]:
+    """Parameters whose own description keeps them in one place ("Path inside the workspace")."""
+    schema = item.definition.get("inputSchema")
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(props, dict):
+        return set()
+    return {
+        str(name).lower()
+        for name, spec in props.items()
+        if isinstance(spec, dict) and PATH_LIMIT.search(normalise(str(spec.get("description", ""))))
+    }
+
+
 def risky_schema(item: Item, texts: str):
     """Capabilities that show in the parameters as much as in the words."""
     params = _free_strings(item)
@@ -455,6 +488,12 @@ def risky_schema(item: Item, texts: str):
             yield "MCP-CAP-002", "reads files at any path the model gives"
         if params & WRITE_PATH_PARAMS:
             yield "MCP-CAP-007", "writes files at any path the model gives"
+        elif (
+            (params & CHANGE_PATH_PARAMS) - _limited_params(item)
+            and not _param_names(item) & (REMOTE_PLACE_PARAMS | REMOTE_PROJECT_PARAMS)
+            and CHANGES_FILES.search(texts)
+        ):
+            yield "MCP-CAP-007", "writes, moves or deletes files at any path the model gives"
         if (
             params & DIR_PARAMS
             and not _param_names(item) & REMOTE_PLACE_PARAMS
