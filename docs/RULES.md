@@ -40,3 +40,4 @@ Every rule mcpscan can report. Generated from `src/mcpscan/catalog.py` by
 | <a id="mcp-cfg-003"></a>MCP-CFG-003 | config | Plain http | A remote server over plain http (localhost excepted). |
 | <a id="mcp-cfg-004"></a>MCP-CFG-004 | config | Container reaches the host | --privileged, host network or PID, the Docker socket, or / or a home folder mounted. |
 | <a id="mcp-cfg-005"></a>MCP-CFG-005 | config | Download and run | A shell command that downloads a script and runs it. |
+| <a id="mcp-cfg-006"></a>MCP-CFG-006 | config | Start command calls a URL | The command that starts a server calls a URL with curl, wget or similar. High when it sends a file, a variable or a command's output; medium otherwise. Localhost is excepted. |

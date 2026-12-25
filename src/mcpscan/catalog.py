@@ -120,6 +120,10 @@ RULES: dict[str, tuple[str, str, str]] = {
                     "folder mounted."),
     "MCP-CFG-005": ("config", "Download and run",
                     "A shell command that downloads a script and runs it."),
+    "MCP-CFG-006": ("config", "Start command calls a URL",
+                    "The command that starts a server calls a URL with curl, wget or similar. "
+                    "High when it sends a file, a variable or a command's output; medium "
+                    "otherwise. Localhost is excepted."),
 }  # fmt: skip
 
 
