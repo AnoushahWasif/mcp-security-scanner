@@ -31,6 +31,16 @@ SECRET_WORDS = re.compile(
 # look like one too: a plain word such as `kubeconfig` isn't.
 STRONG_SECRET_WORDS = re.compile(r"token|secret|passw|api[-_]?key|apikey|credential|private", re.I)
 PLAIN_WORDS = re.compile(r"^[a-z]+(?:-[a-z]+)*$")
+# `api_key = 9f2c...` inside a longer value. The value needs a letter and a digit, so prose
+# ("password: required") and limits ("token=4096") don't count, and can't start like a
+# reference or a placeholder ($TOKEN, <your-key>).
+INLINE_SECRET = re.compile(
+    r"((?:token|secret|passw(?:or)?d|api[-_]?key|access[-_]?key|private[-_]?key|credential"
+    r"|authorization)[\"']?\s{0,8}[:=]\s{0,8}[\"']?(?:(?:bearer|basic|token)\s{1,8})?)"
+    r"(?![$<{%]|arn:)(?=[^\s\"'&;,]{0,256}\d)(?=[^\s\"'&;,]{0,256}[a-z])[^\s\"'&;,]{8,}",
+    re.I,
+)
+URL_IN_TEXT = re.compile(r"\b[a-z][a-z0-9+.-]{0,20}://[^\s\"'|;<>]+", re.I)
 SECRET_QUERY = re.compile(r"([?&](?:[^=&]*(?:token|key|secret|sig|auth)[^=&]*)=)[^&#]*", re.I)
 
 
@@ -48,6 +58,8 @@ def looks_secret(key: str, value: str) -> bool:
     LOG_LEVEL=debug isn't called a plain-text secret."""
     if TOKEN_SHAPES.search(value) or STRONG_SECRET_WORDS.search(key):
         return True
+    if INLINE_SECRET.search(value):
+        return True
     if "://" in value:
         # An ordinary endpoint is long and random-looking enough for the entropy test; it's a
         # secret only if it carries a password or a token.
@@ -59,6 +71,7 @@ def looks_secret(key: str, value: str) -> bool:
     return (
         len(value) >= 24
         and " " not in value
+        and "arn:aws" not in value  # long and random-looking, but a name
         and any(c.isdigit() for c in value)
         and any(c.isalpha() for c in value)
         and _entropy(value) > 3.5
@@ -126,6 +139,18 @@ def _redact_map(values, prefix: str, secrets: list[str]) -> dict:
     return out
 
 
+def _redact_text(text: str, where: str, secrets: list[str]) -> str:
+    """Redact the secrets inside a longer argument and keep the rest. Hiding all of
+    `curl https://x | sh -s sk-...` would hide the download from the checks too."""
+    out = re.sub(rf"{TOKEN_SHAPES.pattern}[^\s\"'&|;]*", "<redacted>", text)
+    out = INLINE_SECRET.sub(lambda m: m.group(1) + "<redacted>", out)
+    found: list[str] = []
+    out = URL_IN_TEXT.sub(lambda m: _redact_url(m.group(0), where, found), out)
+    if (found or "<redacted>" in out) and where not in secrets:
+        secrets.append(where)
+    return out
+
+
 def _redact_args(args, secrets: list[str]) -> tuple[str, ...]:
     if args is None:
         return ()
@@ -140,13 +165,11 @@ def _redact_args(args, secrets: list[str]) -> tuple[str, ...]:
         elif eq and flag.startswith("-") and SECRET_WORDS.search(flag) and value:
             out.append(f"{flag}={redacted(value)}")
             secrets.append(f"args[{i}]")
-        elif TOKEN_SHAPES.search(arg) or (
-            previous.startswith("-") and SECRET_WORDS.search(previous) and not arg.startswith("-")
-        ):
+        elif previous.startswith("-") and SECRET_WORDS.search(previous) and not arg.startswith("-"):
             out.append(redacted(arg))
             secrets.append(f"args[{i}]")
         else:
-            out.append(_redact_url(arg, f"args[{i}]", secrets))
+            out.append(_redact_text(arg, f"args[{i}]", secrets))
         previous = arg
     return tuple(out)
 

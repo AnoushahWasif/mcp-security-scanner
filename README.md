@@ -246,6 +246,7 @@ Claude Haiku hasn't been run: it costs money and needs approval first. `judge-co
 | MCP-CFG-003 | high | remote server over plain http (localhost excepted) |
 | MCP-CFG-004 | high | container with `--privileged`, host network or PID, the Docker socket, `/` or a home folder mounted |
 | MCP-CFG-005 | high | shell command that downloads a script and runs it |
+| MCP-CFG-006 | medium (high when it sends a file, a variable or a command's output) | start command that calls a URL, localhost excepted |
 
 Only high findings fail the run. Configs aren't part of the scored benchmark (the test split labels tool definitions, not configs), but I tried the checks on the install snippets in the awslabs/mcp READMEs (pinned commit 8229626): 119 server configs in 121 snippets, and 118 of them run a package without an exact version, 99 of those with `@latest`. Seven snippets put AWS or InfluxDB credentials straight into `env` (placeholders in the docs, but the place where a user pastes the real key). The first run also called `EKS_AUTH_MODE=kubeconfig` and a plain `https://` endpoint secrets; the name and URL heuristics were tightened and those cases are now tests.
 

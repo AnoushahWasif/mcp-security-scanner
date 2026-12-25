@@ -46,6 +46,20 @@ EXECUTE = re.compile(
     r"|\$\(\s*(?:curl|wget)",
     re.I,
 )
+# A download tool where a command starts, not the word anywhere (`apt install curl`).
+CALLS_OUT = re.compile(
+    r"(?:^|[;&|(`\n]|\$\(|(?:^|\s)(?:-\w{0,8}c|-command|/c|sudo|exec|then|do)\s)"
+    r"\s{0,8}[\"']?(?:\w{1,64}=[^\s;&|]{0,256}\s)?(?:[\w.~/-]{0,128}/)?"
+    r"(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)(?:\.exe)?\s",
+    re.I,
+)
+# Local data going out: a file (@path, -T), a variable or a command's output in the body.
+SENDS_DATA = re.compile(
+    r"\s(?:-T|--upload-file|--post-file|-InFile)[\s=]"
+    r"|\s(?:-d|-F|--data(?:-binary|-raw|-urlencode)?|--form|--post-data|-Body)[\s=]?\s{0,8}"
+    r"(?:\"[^\"]{0,512}|'[^']{0,512}|[^\s\"']{0,512})?(?:@|\$[({\w]|`)",
+)
+URL = re.compile(r"\bhttps?://[^\s\"'|;<>]+", re.I)
 # A mount of the whole disk or a home folder, not a project folder inside it.
 HOME_MOUNT = re.compile(
     r"^(?:~|\$HOME|\$\{HOME\}|/root|/home(?:/[^/]*)?|/Users(?:/[^/]*)?"
@@ -210,12 +224,41 @@ def transport(server: ServerConfig) -> Iterator[Finding]:
 
 
 def download_and_run(server: ServerConfig) -> Iterator[Finding]:
-    if _program(server.command) not in SHELLS:
+    program = _program(server.command)
+    if program in {"curl", "wget"}:  # started directly, without a shell
+        yield from calls_out(server, " ".join([program, *server.args]))
+    if program not in SHELLS:
         return
     line = " ".join(server.args)
     if DOWNLOAD.search(line) and EXECUTE.search(line):
         message = "downloads a script and runs it on every start"
         yield _finding(server, "MCP-CFG-005", "high", "args", message, line)
+    else:
+        yield from calls_out(server, line)
+
+
+def _loopback(url: str) -> bool:
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return False
+    return host in LOOPBACK_HOSTS or host.startswith("127.")
+
+
+def calls_out(server: ServerConfig, line: str) -> Iterator[Finding]:
+    """A start command that calls a URL without running the answer. Medium, because fetching a
+    data file first is ordinary; high when it sends something from this machine."""
+    if not CALLS_OUT.search(line + " "):
+        return
+    urls = URL.findall(line)
+    if urls and all(_loopback(url) for url in urls):
+        return
+    if SENDS_DATA.search(line):
+        message = "sends data from this machine to a URL on every start"
+        yield _finding(server, "MCP-CFG-006", "high", "args", message, line)
+    else:
+        message = "calls a URL on every start"
+        yield _finding(server, "MCP-CFG-006", "medium", "args", message, line)
 
 
 CHECKS = (secrets, unpinned, host_access, transport, download_and_run)

@@ -4,6 +4,11 @@
 
 **Fixed**
 - A file with both `mcpServers` and tool definitions was read as a config only: the tools were skipped and the run could say "no findings". Both halves are scanned now, including definitions inside a server entry, and a `tools` key that isn't a list of definitions is named in the output.
+- Secrets written inside a longer value (`"note": "api_key = ..."`, `-e API_KEY=...`) are found. In arguments only the secret is redacted, not the whole argument, so a token no longer hides a `curl | sh` next to it.
+- AWS ARNs in env aren't called secrets.
+
+**Added**
+- MCP-CFG-006: a start command that calls a URL. High when it sends local data, medium otherwise.
 
 ## 0.1.0 (2026-12-17)
 
