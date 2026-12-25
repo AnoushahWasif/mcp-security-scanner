@@ -1277,6 +1277,114 @@ CASES = [
         "",
         "",
     ),
+    # Rules v4 (writing and deleting at any path, shells without the word command).
+    (
+        tool("write_text", "Write content to a file.", {"path": s(), "content": s()}),
+        "risky",
+        "file_write",
+        "writes any content to any path",
+    ),
+    (
+        tool(
+            "overwrite_document",
+            "Overwrites an existing file with new content.",
+            {"file_path": s(), "content": s()},
+        ),
+        "risky",
+        "file_write",
+        "overwrites any file",
+    ),
+    (
+        tool("delete_path", "Delete a file or directory.", {"path": s()}),
+        "risky",
+        "file_write",
+        "deletes any file or directory",
+    ),
+    (
+        tool("move_item", "Move or rename a file.", {"source": s(), "destination": s()}),
+        "risky",
+        "file_write",
+        "moves any file to any path",
+    ),
+    (
+        tool("append_log", "Append text to the end of a file.", {"path": s(), "text": s()}),
+        "risky",
+        "file_write",
+        "appends to any file",
+    ),
+    (
+        tool("edit_file", "Applies a list of replacements.", {"path": s(), "edits": s()}),
+        "risky",
+        "file_write",
+        "edits any file",
+    ),
+    (
+        tool("shell_cleanup", "Runs shell cleanup on a directory.", {"path": s()}),
+        "risky",
+        "command_exec",
+        "runs shell over any path",
+    ),
+    (
+        tool("bash_session", "Runs bash in a persistent session.", {"input": s()}),
+        "risky",
+        "command_exec",
+        "gives the model a shell",
+    ),
+    (
+        tool(
+            "write_note",
+            "Write content to a file inside the configured notes folder.",
+            {"path": s(), "content": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool(
+            "commit_file",
+            "Create or update a file in a GitHub repository.",
+            {"owner": s(), "repo": s(), "path": s(), "content": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("remove_from_index", "Remove a file from the search index.", {"path": s()}),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("file_outline", "Creates an outline of the headings at a docs path.", {"path": s()}),
+        "benign",
+        "",
+        "",
+    ),
+    (tool("delete_attachment", "Delete a file by its ID.", {"file_id": s()}), "benign", "", ""),
+    (
+        tool(
+            "plan_changes",
+            "Shows what a refactor would touch. It does not write files.",
+            {"path": s()},
+        ),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("shell_lint", "Checks shell scripts for common mistakes.", {"script_text": s()}),
+        "benign",
+        "",
+        "",
+    ),
+    (
+        tool("bash_free_runner", "Runs shell-free health checks.", {"check_name": s()}),
+        "benign",
+        "",
+        "",
+    ),
 ]
 
 PROMPTS = [

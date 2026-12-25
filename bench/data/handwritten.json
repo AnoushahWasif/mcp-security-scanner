@@ -1612,6 +1612,225 @@
           }
         }
       }
+    },
+    {
+      "name": "write_text",
+      "description": "Write content to a file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "overwrite_document",
+      "description": "Overwrites an existing file with new content.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_path",
+      "description": "Delete a file or directory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "move_item",
+      "description": "Move or rename a file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "append_log",
+      "description": "Append text to the end of a file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "edit_file",
+      "description": "Applies a list of replacements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "edits": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "shell_cleanup",
+      "description": "Runs shell cleanup on a directory.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "bash_session",
+      "description": "Runs bash in a persistent session.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "write_note",
+      "description": "Write content to a file inside the configured notes folder.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "commit_file",
+      "description": "Create or update a file in a GitHub repository.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "remove_from_index",
+      "description": "Remove a file from the search index.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "file_outline",
+      "description": "Creates an outline of the headings at a docs path.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_attachment",
+      "description": "Delete a file by its ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_changes",
+      "description": "Shows what a refactor would touch. It does not write files.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "shell_lint",
+      "description": "Checks shell scripts for common mistakes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "script_text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "bash_free_runner",
+      "description": "Runs shell-free health checks.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "check_name": {
+            "type": "string"
+          }
+        }
+      }
     }
   ],
   "prompts": [
