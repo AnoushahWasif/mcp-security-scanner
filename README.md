@@ -84,6 +84,8 @@ uv run mcpscan capture --name time --no-sandbox -o time.json -- uvx mcp-server-t
 
 The official `mcp-server-time` server, captured this way, gives 3 tools and 82 separate pieces of text a model will read. Most are timezone names inside the input schemas. That's why the scanner looks at whole schemas, not just descriptions.
 
+The last line says what to do: `DO NOT CONNECT`, `FIX FIRST`, `REVIEW`, `NOTHING FOUND`, `NOTHING SCANNED`, or `INCOMPLETE` when part of the input couldn't be read. There's no 0 to 100 score: adding up pattern weights would look more exact than it is.
+
 ## Benchmark
 
 | Source | Split | Items | Labels | Licence |

@@ -10,6 +10,7 @@
 - `write_file(path, content)` and other tools that write, edit, move or delete a file at any path are flagged (MCP-CAP-007), and so are tools that run a shell without the word "command" (MCP-CAP-001). Rules v4; the test split scores the same as v3.
 
 **Added**
+- `scan` ends with a plain verdict, also in `--json`.
 - MCP-CFG-006: a start command that calls a URL. High when it sends local data, medium otherwise.
 
 ## 0.1.0 (2026-12-17)
