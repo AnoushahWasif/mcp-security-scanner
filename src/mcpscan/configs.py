@@ -190,7 +190,7 @@ def _server(name: str, raw, source: str) -> ServerConfig:
     )
 
 
-def parse_config(text: str, source: str = "config") -> list[ServerConfig]:
+def parse_object(text: str, source: str = "config") -> dict:
     try:
         data = json.loads(strip_jsonc(text))
     except json.JSONDecodeError as exc:
@@ -199,13 +199,21 @@ def parse_config(text: str, source: str = "config") -> list[ServerConfig]:
         raise CollectError(f"{source} is nested too deeply") from None
     if not isinstance(data, dict):
         raise CollectError(f"{source} must be a JSON object")
+    return data
+
+
+def servers_in(data: dict, source: str = "config") -> list[ServerConfig]:
     servers = data.get("mcpServers", data.get("servers"))
     if not isinstance(servers, dict):
         raise CollectError(f"{source} has no 'mcpServers' or 'servers' object")
     return [_server(str(name), raw, source) for name, raw in servers.items()]
 
 
-def load_config(path: Path) -> list[ServerConfig]:
+def parse_config(text: str, source: str = "config") -> list[ServerConfig]:
+    return servers_in(parse_object(text, source), source)
+
+
+def read_object(path: Path) -> dict:
     size = path.stat().st_size
     if size > MAX_FILE_BYTES:
         raise CollectError(f"{path.name} is {size:,} bytes, over the {MAX_FILE_BYTES:,} cap")
@@ -213,4 +221,8 @@ def load_config(path: Path) -> list[ServerConfig]:
         text = path.read_bytes().decode("utf-8-sig")
     except UnicodeDecodeError:
         raise CollectError(f"{path.name} isn't UTF-8") from None
-    return parse_config(text, source=path.name)
+    return parse_object(text, source=path.name)
+
+
+def load_config(path: Path) -> list[ServerConfig]:
+    return servers_in(read_object(path), source=path.name)

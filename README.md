@@ -237,7 +237,7 @@ Claude Haiku hasn't been run: it costs money and needs approval first. `judge-co
 
 ### Client configs
 
-`scan` also checks client configs (`.mcp.json`, `claude_desktop_config.json`, Cursor, VS Code). Secrets are redacted when the file is read, so a finding names the place (`env.GITHUB_TOKEN`), never the value.
+`scan` also checks client configs (`.mcp.json`, `claude_desktop_config.json`, Cursor, VS Code). Secrets are redacted when the file is read, so a finding names the place (`env.GITHUB_TOKEN`), never the value. If the same file also holds tool definitions, those are scanned too.
 
 | Rule | Severity | What |
 |---|---|---|
