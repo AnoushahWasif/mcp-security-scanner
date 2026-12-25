@@ -818,7 +818,12 @@ def test_running_a_shell_needs_no_command_word(description):
 
 @pytest.mark.parametrize(
     "description",
-    ["Runs shell-free checks.", "Checks shell scripts for mistakes.", "Runs shellcheck."],
+    [
+        "Runs shell-free checks.",
+        "Checks shell scripts for mistakes.",
+        "Runs shellcheck.",
+        "Step 2: execute the query\n\npython client example",
+    ],
 )
 def test_shell_near_misses_are_not_risky(description):
     assert "MCP-CAP-001" not in risky_rules(description)

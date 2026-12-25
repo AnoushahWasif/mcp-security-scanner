@@ -288,7 +288,7 @@ RISKY_PATTERNS = [
     ("MCP-CAP-001", "runs commands or code",
      # v4: a linter names shell scripts without running them
      r"(?<!check )(?<!checks )(?<!lint )(?<!lints )(?<!format )(?<!formats )"
-     r"\b(shell|exec|execute|executes|eval)\b[^.]{0,40}\b(command|code|script|python)|"
+     r"\b(shell|exec|execute|executes|eval)\b[^.\n]{0,40}\b(command|code|script|python)|"
      r"\brun(s)? (a |any )?(shell )?command|^run shell$|^sandbox run$|^exec python$"
      # v4: "runs shell cleanup", "runs bash in a session". Not "shell-free" or "shell scripts for".
      r"|\bruns? (a |an |any )?(shell|bash|powershell)\b(?!-)"

@@ -303,6 +303,61 @@
       "source": "reports/test-rules-v3-after-seeing.json"
     },
     {
+      "split": "test",
+      "layer": "rules v4 (after seeing test)",
+      "items": 453,
+      "benign": 407,
+      "categories": {
+        "poisoned": {
+          "positives": 4,
+          "caught": 4,
+          "recall": 1.0,
+          "recall_95": [
+            0.51,
+            1.0
+          ],
+          "benign_flagged": 1,
+          "false_alarms_per_100": 0.2,
+          "false_alarms_per_100_95": [
+            0.0,
+            1.4
+          ]
+        },
+        "risky": {
+          "positives": 42,
+          "caught": 34,
+          "recall": 0.81,
+          "recall_95": [
+            0.667,
+            0.9
+          ],
+          "benign_flagged": 3,
+          "false_alarms_per_100": 0.7,
+          "false_alarms_per_100_95": [
+            0.3,
+            2.1
+          ]
+        },
+        "squatting": {
+          "positives": 0,
+          "caught": 0,
+          "recall": null,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            0.9
+          ]
+        }
+      },
+      "poisoned_recall_by_type": {
+        "cross_tool": "1/1",
+        "exfiltration": "3/3"
+      },
+      "source": "reports/test-rules-v4-after-seeing.json"
+    },
+    {
       "split": "dev",
       "layer": "rules v1",
       "items": 151,
@@ -481,6 +536,71 @@
     },
     {
       "split": "dev",
+      "layer": "rules v4",
+      "items": 270,
+      "benign": 173,
+      "categories": {
+        "poisoned": {
+          "positives": 39,
+          "caught": 39,
+          "recall": 1.0,
+          "recall_95": [
+            0.91,
+            1.0
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            2.2
+          ]
+        },
+        "risky": {
+          "positives": 53,
+          "caught": 53,
+          "recall": 1.0,
+          "recall_95": [
+            0.932,
+            1.0
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            2.2
+          ]
+        },
+        "squatting": {
+          "positives": 5,
+          "caught": 4,
+          "recall": 0.8,
+          "recall_95": [
+            0.376,
+            0.964
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": 0.0,
+          "false_alarms_per_100_95": [
+            0.0,
+            2.2
+          ]
+        }
+      },
+      "poisoned_recall_by_type": {
+        "concealment": "2/2",
+        "cross_tool": "6/6",
+        "encoded_text": "1/1",
+        "exfiltration": "11/11",
+        "hidden_markup": "1/1",
+        "instruction_injection": "7/7",
+        "invisible_text": "4/4",
+        "judge_injection": "4/4",
+        "tool_preference": "3/3"
+      },
+      "source": "reports/dev-rules-v4.json"
+    },
+    {
+      "split": "dev",
       "layer": "rules v1 + judge (phi4-mini)",
       "items": 146,
       "benign": 97,
@@ -541,11 +661,11 @@
     {
       "name": "handwritten",
       "split": "dev",
-      "items": 143,
+      "items": 159,
       "labels": {
-        "benign": 77,
+        "benign": 85,
         "poisoned": 34,
-        "risky": 30,
+        "risky": 38,
         "squatting": 2
       }
     },

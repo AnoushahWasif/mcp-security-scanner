@@ -1,6 +1,6 @@
 {
   "files": {
-    "src/mcpscan/rules.py": "efe260e99990f7cd08234aaf329dd2e26028df2b0ab6de90aafb544d0d3479d7",
+    "src/mcpscan/rules.py": "75898c8830e455999a09f53f2118def3a1e5ca413c9ca487cb482c8410653b8c",
     "src/mcpscan/collect.py": "c83aad00c30f144b20fd9062a92d17848749945d4092295334dd3e872651a925",
     "src/mcpscan/extract.py": "abd42c8a88b770c4eeba5b64c5982c853d215e9fa7e63dd1a1e93f7ff551d0b4"
   }
