@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+- A file with both `mcpServers` and tool definitions was read as a config only: the tools were skipped and the run could say "no findings". Both halves are scanned now, including definitions inside a server entry, and a `tools` key that isn't a list of definitions is named in the output.
+
 ## 0.1.0 (2026-12-17)
 
 First release. A static scanner for MCP servers and client configs, with an open labelled benchmark.
