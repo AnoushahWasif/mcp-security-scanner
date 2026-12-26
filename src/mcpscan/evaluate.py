@@ -124,15 +124,15 @@ def findings_for(
 
 
 def check_split(split: str) -> None:
-    """Dev any time; test only with the rules exactly as they were frozen."""
+    """Dev any time; the others only with the rules exactly as they were frozen."""
     if split == "dev":
         return
-    if split != "test":
-        raise SystemExit("split must be dev or test")
+    if split not in bench.SPLITS:
+        raise SystemExit(f"split must be one of {', '.join(sorted(bench.SPLITS))}")
     changed = bench.rules_changed_since_freeze()
     if changed:
         raise SystemExit(
-            "the test split is scored only with the frozen rules; changed since the freeze: "
+            f"the {split} split is scored only with the frozen rules; changed since the freeze: "
             + ", ".join(changed)
         )
 

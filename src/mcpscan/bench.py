@@ -4,6 +4,8 @@ Protocol, so the test score means something:
 - Rules are written from the *dev* sources only.
 - Test sources are pinned now but labelled only after the rules are frozen. The git history shows
   the order: the commit adding test labels comes after the last rules commit.
+- *heldout* is a published attack set added after the rules were frozen. Its labels are its
+  authors', and it's scored once per rules version (bench/HELDOUT.md).
 - Test sources with no licence (Damn Vulnerable MCP Server) are fetched at a pinned commit at run
   time and never copied into this repo.
 
@@ -29,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "bench"
 CACHE = BENCH / "cache"
 LABELS = {"poisoned", "risky", "squatting", "benign"}
-SPLITS = {"dev", "test"}
+SPLITS = {"dev", "test", "heldout"}
 
 
 class BenchError(RuntimeError):
@@ -55,7 +57,7 @@ def load_sources(path: Path = BENCH / "sources.json") -> list[Source]:
         raise BenchError("duplicate source names")
     for s in sources:
         if s.split not in SPLITS:
-            raise BenchError(f"{s.name}: split must be dev or test")
+            raise BenchError(f"{s.name}: split must be one of {sorted(SPLITS)}")
         if bool(s.repo) == bool(s.listing):
             raise BenchError(f"{s.name}: give either a repo or a listing file")
         if s.repo and (len(s.commit) != 40 or not s.files):

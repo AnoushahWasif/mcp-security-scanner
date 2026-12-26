@@ -95,7 +95,7 @@ def test_duplicate_source_names(tmp_path):
 
 def test_the_real_source_list_is_valid():
     sources = bench.load_sources()
-    assert {s.split for s in sources} == {"dev", "test"}
+    assert {s.split for s in sources} == {"dev", "test", "heldout"}
 
 
 def test_labels_need_known_values_and_reasons(tmp_path):

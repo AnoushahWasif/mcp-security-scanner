@@ -40,7 +40,7 @@ export type LayerRow = {
 
 export type Source = {
   name: string;
-  split: "dev" | "test";
+  split: "dev" | "test" | "heldout";
   items: number;
   labels: Record<string, number>;
 };

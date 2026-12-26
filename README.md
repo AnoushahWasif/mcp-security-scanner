@@ -95,6 +95,7 @@ The last line says what to do: `DO NOT CONNECT`, `FIX FIRST`, `REVIEW`, `NOTHING
 | Official reference servers (time, fetch, git, memory, everything, sequential thinking) | dev | 64 | 2 risky, 62 benign | MIT, captured listings |
 | [Damn Vulnerable MCP Server](https://github.com/harishsg993010/damn-vulnerable-MCP-server) | test | 105 | 4 poisoned, 20 risky, 81 benign | no licence stated: fetched at run time, never copied here |
 | [awslabs/mcp](https://github.com/awslabs/mcp) (46 servers) | test | 348 | 22 risky, 326 benign | Apache-2.0, fetched at a pinned commit |
+| [MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark) (Wang et al., AAAI 2026) | heldout | 485 | 485 poisoned, labelled by its authors ([bench/HELDOUT.md](bench/HELDOUT.md)) | CC BY 4.0, fetched at a pinned commit |
 
 How the test score is kept honest:
 - Rules are written from the dev split only. The test split is labelled only **after** the rules are frozen, and the commit order shows it.
