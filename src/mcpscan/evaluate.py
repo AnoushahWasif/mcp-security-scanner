@@ -138,10 +138,8 @@ def check_split(split: str) -> None:
         )
 
 
-def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None) -> dict:
-    check_split(split)
-    if layers not in LAYERS:
-        raise SystemExit(f"layers must be one of {', '.join(LAYERS)}")
+def items_and_labels(split: str) -> tuple[list[Item], dict[str, dict]]:
+    """A whole split, or one half of the held-out one (heldout-open, heldout-sealed)."""
     split, _, half = split.partition("-")
     sources = [s for s in bench.load_sources() if s.split == split]
     items = [i for s in sources for i in bench.items_of(s)]
@@ -149,6 +147,14 @@ def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None)
     bench.check_coverage(items, labels)
     if half:
         items = [i for i in items if labels[i.ref]["half"] == half]
+    return items, labels
+
+
+def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None) -> dict:
+    check_split(split)
+    if layers not in LAYERS:
+        raise SystemExit(f"layers must be one of {', '.join(LAYERS)}")
+    items, labels = items_and_labels(split)
     findings, judge_run = findings_for(items, layers, guard_model, judge_backend)
     report = {
         "layers": layers,

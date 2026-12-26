@@ -42,7 +42,7 @@ def leaderboard(reports: Path) -> list[dict]:
     """Every scanner on the same items: the kinds all of them read. The honest-item count comes
     from the report, not today's labels: dev has grown since the comparison was run."""
     rows = []
-    for split in ("heldout", "test", "dev"):
+    for split in ("heldout-sealed", "heldout", "test", "dev"):
         name = f"compare-{split}.json"
         report = _load(name, reports)
         if "benign" not in report:
@@ -70,6 +70,7 @@ def layers(reports: Path) -> list[dict]:
     """Our layers on the whole test split, then on dev."""
     rows = []
     for split, files in (
+        ("heldout-sealed", {"rules v5": "heldout-sealed-rules-v5.json"}),
         ("heldout", {"rules v4": "heldout-rules-v4.json"}),
         (
             "test",
@@ -80,6 +81,7 @@ def layers(reports: Path) -> list[dict]:
                 "rules v2 (after seeing test)": "test-rules-v2-after-seeing.json",
                 "rules v3 (after seeing test)": "test-rules-v3-after-seeing.json",
                 "rules v4 (after seeing test)": "test-rules-v4-after-seeing.json",
+                "rules v5 (after seeing test)": "test-rules-v5-after-seeing.json",
             },
         ),
         (
@@ -89,6 +91,7 @@ def layers(reports: Path) -> list[dict]:
                 "rules v2": "dev-rules-v2.json",
                 "rules v3": "dev-rules-v3.json",
                 "rules v4": "dev-rules-v4.json",
+                "rules v5": "dev-rules-v5.json",
                 "rules v1 + judge (phi4-mini)": "dev-rules-judge-phi4-mini.json",
             },
         ),
