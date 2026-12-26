@@ -1,5 +1,6 @@
 import { Layers } from "@/components/Layers";
 import { Leaderboard } from "@/components/Leaderboard";
+import { ScanBox } from "@/components/ScanBox";
 import { Sources } from "@/components/Sources";
 import { results } from "@/lib/results";
 
@@ -18,6 +19,15 @@ export default function Home() {
         scanners that look for that on an open, labelled benchmark, including the one built in{" "}
         <a href={REPO}>this repo</a>.
       </p>
+
+      <h2>Try it</h2>
+      <p>
+        Paste a client config, a server&apos;s tool list or its source code. This runs the same
+        Python code as the command line, inside your browser: what you paste isn&apos;t sent
+        anywhere, and the page is blocked from contacting other sites. The first scan downloads
+        Python (about 6 MB, <a href="https://github.com/pyodide/pyodide">Pyodide</a>, MPL-2.0).
+      </p>
+      <ScanBox />
 
       <h2>Leaderboard</h2>
       <p>
