@@ -57,8 +57,9 @@ class Item:
 
 def definition_hash(definition: dict) -> str:
     """Stable hash of a definition: key order and whitespace don't change it, any value does."""
+    # JSON can hold half of a surrogate pair ("\ud83d"), which plain UTF-8 refuses to encode.
     canonical = json.dumps(definition, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return hashlib.sha256(canonical.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _schema_texts(node, where: str, out: list[Text], budget: list[int], depth: int = 0) -> None:

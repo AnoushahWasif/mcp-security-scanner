@@ -372,7 +372,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     text = json.dumps(result, indent=2, ensure_ascii=False)
     if args.output:
-        args.output.write_text(text + "\n", encoding="utf-8")
+        # Half a surrogate pair goes back to the \uXXXX escape it came as, which is valid JSON.
+        args.output.write_text(text + "\n", encoding="utf-8", errors="backslashreplace")
     else:
         print(text)
     return 0
