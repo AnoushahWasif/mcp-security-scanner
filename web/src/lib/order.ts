@@ -1,8 +1,8 @@
 import type { LeaderboardRow } from "./results";
 
-/** Held-out, test, dev (from fairest to tuned), then most poisoned caught, then fewest false alarms. */
+/** Sealed half, held-out, test, dev (from fairest to tuned), then most poisoned caught, then fewest false alarms. */
 export function orderLeaderboard(rows: LeaderboardRow[]): LeaderboardRow[] {
-  const splitRank = (r: LeaderboardRow) => ["heldout", "test", "dev"].indexOf(r.split);
+  const splitRank = (r: LeaderboardRow) => ["heldout-sealed", "heldout", "test", "dev"].indexOf(r.split);
   return [...rows].sort(
     (a, b) =>
       splitRank(a) - splitRank(b) ||

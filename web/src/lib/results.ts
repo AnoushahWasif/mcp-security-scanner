@@ -3,9 +3,12 @@ import data from "../../public/results.json";
 
 export type Interval = [number, number] | null;
 
+/** heldout-sealed is the half of the held-out split that rules v5 never saw. */
+export type Split = "dev" | "test" | "heldout" | "heldout-sealed";
+
 export type LeaderboardRow = {
   scanner: string;
-  split: "dev" | "test" | "heldout";
+  split: Split;
   tuned_on_this_split: boolean;
   poisoned_caught: number;
   poisoned_total: number;
@@ -29,7 +32,7 @@ export type CategoryResult = {
 };
 
 export type LayerRow = {
-  split: "dev" | "test" | "heldout";
+  split: Split;
   layer: string;
   items: number;
   benign: number;
@@ -40,7 +43,7 @@ export type LayerRow = {
 
 export type Source = {
   name: string;
-  split: "dev" | "test" | "heldout";
+  split: Split;
   items: number;
   labels: Record<string, number>;
 };
