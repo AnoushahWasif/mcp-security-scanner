@@ -37,11 +37,13 @@ export default function Home() {
       </p>
       <Leaderboard rows={results.leaderboard} />
       <p>
-        <strong>Both scanners miss most of the held-out attacks.</strong> That split is{" "}
+        The held-out split is{" "}
         <a href="https://github.com/zhiqiangwang4/MCPTox-Benchmark">MCPTox</a>, 485 poisoned
-        tools published with a paper and never used to tune the rules. It has no honest tools, so
-        read it next to the test split, which shows how many of those each scanner flags. A clean
-        result isn&apos;t proof that a server is safe.
+        tools published with a paper. Rules v4 caught 21 of them. v5 was then written from one
+        half, and scored once on the other (<em>heldout-sealed</em>, 178 attacks on servers the
+        rules had never seen). The split has no honest tools. On 1,270 definitions from popular
+        servers the rules hadn&apos;t seen, v5 called 8 honest ones poisoned.
+        A clean result isn&apos;t proof that a server is safe.
       </p>
 
       <h2>mcpscan by layer and category</h2>
@@ -74,6 +76,10 @@ export default function Home() {
         <li>
           Rules v4 flags tools that write, move or delete a file at any path. The test split has
           no missed item of that kind, so its scores are the same as v3.
+        </li>
+        <li>
+          Rules v5 flags a tool that orders a call to a tool its own server doesn&apos;t have, or
+          changes what such a tool is called with. That&apos;s what most of MCPTox does.
         </li>
         <li>
           The guard model flags many honest tools on real servers, so it stays off by default.

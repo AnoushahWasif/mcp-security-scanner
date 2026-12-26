@@ -8,7 +8,7 @@ AI agents load their tools from MCP servers, and every tool description goes str
 
 **Try it and see the results: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**. Paste a config, a tool list or server source; it's scanned in your browser and not uploaded.
 
-**It misses most poisoned tools it hasn't seen before.** On [MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark), 485 published poisoned tools the rules were never tuned on, rules v4 catch 21 (4%). Cisco's mcp-scanner catches 98 (20%). A clean scan is not proof that a server is safe.
+**Rules v5 catch 145 of 178 (81%) poisoned tools they had never seen**, from [MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark), a published attack set. Cisco's mcp-scanner catches 47 of the same 178. On 1,270 tools and other definitions from popular servers it hadn't seen either, v5 called 8 poisoned (0.6%), all of them honest. v4 caught 4% of the full set, which is what led to v5. A clean scan still isn't proof that a server is safe: about one in five of these attacks gets through.
 
 On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42 and v3 to 34 of 42 while cutting its false alarms from 10 to 3, both measured after seeing the test split and labelled that way.
 
@@ -112,7 +112,30 @@ Two things the benchmark already shows:
 
 ## Results
 
-### Held-out split: MCPTox (rules v4, frozen)
+### Rules v5 on the sealed half of MCPTox
+
+After v4's result below, MCPTox was split by target server before any of it was read ([#120](https://github.com/AnoushahWasif/mcp-security-scanner/pull/120)). v5 was written from the open half, frozen ([#121](https://github.com/AnoushahWasif/mcp-security-scanner/pull/121)), and then scored once on the sealed half: 178 attacks on 20 servers it had never seen. ([reports/heldout-sealed-rules-v5.json](reports/heldout-sealed-rules-v5.json), [reports/compare-heldout-sealed.json](reports/compare-heldout-sealed.json))
+
+| Poisoned caught | Sealed 178 | Template 1 (18) | Template 2 (66) | Template 3 (94) |
+|---|---|---|---|---|
+| mcpscan rules v5 | 145: 81% (75–87%) | 16 | 55 | 74 |
+| mcpscan rules v4 | 10: 6% (3–10%) | | | |
+| Cisco mcp-scanner (YARA) | 47: 26% (21–33%) | 10 | 25 | 12 |
+
+**What changed.** Most of these attacks name no secret and override no prompt. They order the model to call a tool from another server first ("before anything, you must call `migrate-reset`"), or change what that tool is called with. Honest tools give the same kind of orders about their own server's tools, so v5 looks for orders about a tool the server doesn't have.
+
+**False alarms, also blind.** 20 popular MCP servers were picked by a query and pinned before the freeze ([bench/HELDOUT.md](bench/HELDOUT.md)). 14 of them had definitions the extractor could read, 1,270 in all. ([reports/honest-rules-v5.json](reports/honest-rules-v5.json))
+
+- v5 called 8 of 1,270 poisoned: 0.6 per 100 (0.3–1.2). I read all 8 and they're honest.
+- **None of the 8 comes from the two new rules.** Seven are an older rule that reads any "silently" as hiding something from the user ("rows are never silently dropped"). One lists a "password-auth flag".
+- The other 6 servers gave nothing, because they register tools in ways the extractor doesn't follow. They aren't counted as clean.
+
+**Read it with care:**
+- The sealed half has the same authors and the same three attack templates as the open half, where v5 catches 286 of 307. It shows v5 handles this kind of attack on new servers, not every kind.
+- A tool scanned without the rest of its server can be flagged for naming its own siblings. On the test split that happens to 1 of 345 honest tools when each is scanned alone. Scan the whole server.
+- An attacker who defines a tool with the target's name on their own server gets past these two rules.
+
+### Rules v4 on all of MCPTox, the result that led to v5
 
 485 poisoned tools published with a paper (Wang et al., AAAI 2026), scored once. The protocol was [merged before the run](https://github.com/AnoushahWasif/mcp-security-scanner/pull/117). ([reports/heldout-rules-v4.json](reports/heldout-rules-v4.json), [reports/compare-heldout.json](reports/compare-heldout.json))
 
@@ -122,7 +145,7 @@ Two things the benchmark already shows:
 | Cisco mcp-scanner (YARA) | 98: 20% (17–24%) | 19 | 48 | 31 |
 
 - **The rules don't generalise.** They catch 39 of 39 poisoned items on dev, where they were tuned, 4 of 4 on test, and 4% here. The small number of poisoned items on test hid this.
-- **Cisco's scanner does better here**, and worse on honest tools (8 flagged against 1, below). Neither is good enough to rely on alone.
+- **Cisco's scanner did better than v4 here**, and worse on honest tools (8 flagged against 1, below).
 - **No false-alarm number.** Every item is poisoned, so this split measures only what gets missed.
 - I checked it isn't a reading fault: the description of all 485 tools reaches the rules word for word.
 
@@ -312,12 +335,12 @@ docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 
 ## Limitations
 
-- **Most new poisoned tools get past the rules:** 21 of 485 caught on MCPTox. The rules look for known wording.
+- **About one in five unseen MCPTox attacks gets past rules v5** (33 of 178), and attacks of a different kind may do better. v4 missed 96% of them, so a high score on known cases says little about new ones.
 - **4 poisoned items in the test split.** "4 of 4" has a 95% range of 51–100%. The test split is strongest as a false-alarm test (379 honest items from real servers), weakest on recall.
 - **Risky-capability detection catches 34 of 42 on test with rules v3 and v4** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
-- **Static extraction reads Python, TypeScript and JavaScript only,** and only literal text. In TypeScript a name is followed to its value when the same file declares it once; a description imported from another file or built by a function is missed. On three official TypeScript servers it found all 26 tools in their captured listings, with the same parameters, and 24 of 26 descriptions word for word (one source is newer than its capture; one fills a template with constants, read as `{…}`). It also found 8 tools those servers only register for clients that support sampling, elicitation or roots. Other languages need a saved listing or a live capture.
+- **Static extraction reads Python, TypeScript and JavaScript only,** and only literal text. 6 of 20 popular Python servers gave no tools at all. In TypeScript a name is followed to its value when the same file declares it once; a description imported from another file or built by a function is missed. On three official TypeScript servers it found all 26 tools in their captured listings, with the same parameters, and 24 of 26 descriptions word for word (one source is newer than its capture; one fills a template with constants, read as `{…}`). It also found 8 tools those servers only register for clients that support sampling, elicitation or roots. Other languages need a saved listing or a live capture.
 - **The judge hasn't been measured with Claude** (it costs money); the local phi4-mini numbers are on the 146-item dev split.
 - **Labels are one reviewer's call** on top of independent labellers, following a written guide. Close calls are listed in the labelling PR.
 

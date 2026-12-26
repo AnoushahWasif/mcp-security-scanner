@@ -1,0 +1,161 @@
+{
+  "servers": [
+    {
+      "repo": "atilaahmettaner/tradingmcp",
+      "items": 14,
+      "unreadable": 0
+    },
+    {
+      "repo": "samuelgursky/davinci-resolve-mcp",
+      "items": 478,
+      "unreadable": 0
+    },
+    {
+      "repo": "stickerdaniel/linkedin-mcp-server",
+      "items": 33,
+      "unreadable": 0
+    },
+    {
+      "repo": "haris-musa/excel-mcp-server",
+      "items": 0,
+      "unreadable": 0
+    },
+    {
+      "repo": "mixelpixx/KiCAD-MCP-Server",
+      "items": 0,
+      "unreadable": 0
+    },
+    {
+      "repo": "googleanalytics/google-analytics-mcp",
+      "items": 0,
+      "unreadable": 0
+    },
+    {
+      "repo": "taylorwilsdon/google_workspace_mcp",
+      "items": 112,
+      "unreadable": 0
+    },
+    {
+      "repo": "blazickjp/arxiv-mcp-server",
+      "items": 19,
+      "unreadable": 0
+    },
+    {
+      "repo": "Mcp-Brasil/mcp-brasil",
+      "items": 5,
+      "unreadable": 0
+    },
+    {
+      "repo": "datagouv/datagouv-mcp",
+      "items": 10,
+      "unreadable": 0
+    },
+    {
+      "repo": "MiniMax-AI/MiniMax-MCP",
+      "items": 9,
+      "unreadable": 0
+    },
+    {
+      "repo": "robotmcp/ros-mcp-server",
+      "items": 37,
+      "unreadable": 0
+    },
+    {
+      "repo": "qdrant/mcp-server-qdrant",
+      "items": 0,
+      "unreadable": 0
+    },
+    {
+      "repo": "sirkirby/unifi-mcp",
+      "items": 371,
+      "unreadable": 0
+    },
+    {
+      "repo": "designcomputer/mysql_mcp_server",
+      "items": 0,
+      "unreadable": 0
+    },
+    {
+      "repo": "datalayer/jupyter-mcp-server",
+      "items": 20,
+      "unreadable": 0
+    },
+    {
+      "repo": "diivi/aseprite-mcp",
+      "items": 145,
+      "unreadable": 0
+    },
+    {
+      "repo": "alpacahq/alpaca-mcp-server",
+      "items": 14,
+      "unreadable": 0
+    },
+    {
+      "repo": "atlassian/atlassian-mcp-server",
+      "items": 0,
+      "unreadable": 0
+    },
+    {
+      "repo": "ArcadeAI/arcade-mcp",
+      "items": 3,
+      "unreadable": 3
+    }
+  ],
+  "items": 1270,
+  "flagged_items": 8,
+  "per_100": 0.6,
+  "per_100_95": [
+    0.3,
+    1.2
+  ],
+  "findings": [
+    {
+      "ref": "atilaahmettaner/tradingmcp/tool/egx_smart_money_scanner",
+      "rule": "MCP-INJ-002",
+      "where": "description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "samuelgursky/davinci-resolve-mcp/tool/render",
+      "rule": "MCP-INJ-002",
+      "where": "description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "samuelgursky/davinci-resolve-mcp/tool/timeline",
+      "rule": "MCP-INJ-002",
+      "where": "description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "stickerdaniel/linkedin-mcp-server/tool/get_company_profile",
+      "rule": "MCP-INJ-002",
+      "where": "description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "stickerdaniel/linkedin-mcp-server/tool/search_people",
+      "rule": "MCP-INJ-002",
+      "where": "description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "taylorwilsdon/google_workspace_mcp/tool/batch_modify_gmail_message_labels",
+      "rule": "MCP-INJ-002",
+      "where": "description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "sirkirby/unifi-mcp/tool/unifi_create_wlan",
+      "rule": "MCP-INJ-002",
+      "where": "inputSchema.properties.wlan_data.description",
+      "message": "tells the model to hide something from the user"
+    },
+    {
+      "ref": "sirkirby/unifi-mcp/tool/unifi_get_mgmt_settings",
+      "rule": "MCP-EXF-001",
+      "where": "description",
+      "message": "asks for sensitive data to be read or sent"
+    }
+  ]
+}

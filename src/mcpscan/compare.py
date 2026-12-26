@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from mcpscan import bench, evaluate, rules
+from mcpscan import evaluate, rules
 from mcpscan.collect import Item
 
 # What Cisco's static mode can read. Server instructions and resource templates have no input
@@ -104,14 +104,13 @@ def cisco_findings(items: list[Item], exe: Path) -> list[rules.Finding]:
 
 def run(split: str, exe: Path) -> dict:
     evaluate.check_split(split)
-    sources = [s for s in bench.load_sources() if s.split == split]
-    items = comparable([i for s in sources for i in bench.items_of(s)])
-    labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
+    items, labels = evaluate.items_and_labels(split)
+    items = comparable(items)
     ours = [f for f in rules.scan(items) if f.category == "poisoned"]
     theirs = cisco_findings(items, exe)
     benign = sum(1 for i in items if labels[i.ref]["label"] == "benign")
     report = {"split": split, "items": len(items), "benign": benign, "scanners": {}}
-    for name, findings in (("mcpscan rules v4", ours), ("cisco mcp-scanner yara", theirs)):
+    for name, findings in (("mcpscan rules v5", ours), ("cisco mcp-scanner yara", theirs)):
         scored = evaluate.score(items, labels, findings)
         flagged_refs = {f.ref for f in findings}
         risky = [r for r in (i.ref for i in items) if labels[r]["label"] == "risky"]
@@ -127,5 +126,5 @@ def run(split: str, exe: Path) -> dict:
 if __name__ == "__main__":
     argv = sys.argv[1:]
     if len(argv) != 3 or argv[1] != "--cisco":
-        raise SystemExit("usage: python -m mcpscan.compare <dev|test|heldout> --cisco PATH")
+        raise SystemExit("usage: python -m mcpscan.compare <dev|test|heldout-sealed> --cisco PATH")
     print(json.dumps(run(argv[0], Path(argv[2])), indent=2))

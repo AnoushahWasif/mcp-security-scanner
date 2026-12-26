@@ -11,6 +11,7 @@
 - `write_file(path, content)` and other tools that write, edit, move or delete a file at any path are flagged (MCP-CAP-007), and so are tools that run a shell without the word "command" (MCP-CAP-001). Rules v4; the test split scores the same as v3.
 
 **Measured**
+- Rules v5, blind: 145 of 178 poisoned tools on the sealed half of MCPTox (81%; v4 10, Cisco 47), and 8 false alarms on 1,270 definitions from 14 popular servers.
 - Rules v4 on MCPTox, 485 published poisoned tools the rules had never seen: 21 caught (4%). Cisco mcp-scanner (YARA): 98 (20%).
 
 **Added**
