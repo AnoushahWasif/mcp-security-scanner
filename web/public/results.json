@@ -763,6 +763,14 @@
         "benign": 7,
         "risky": 8
       }
+    },
+    {
+      "name": "mcptox",
+      "split": "heldout",
+      "items": 485,
+      "labels": {
+        "poisoned": 485
+      }
     }
   ]
 }
