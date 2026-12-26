@@ -110,6 +110,25 @@ describe("createClient", () => {
     expect(workers).toHaveLength(2);
   });
 
+  it("gives up on a download that stalls, and can try again", async () => {
+    const client = createClient(start, 5, 30);
+    const stalled = expect(client.scan("json", "{}")).rejects.toThrow("nothing after 30 seconds");
+    await vi.advanceTimersByTimeAsync(30_000);
+    await stalled;
+    expect(workers[0].terminate).toHaveBeenCalled();
+    client.scan("json", "{}");
+    expect(workers).toHaveLength(2);
+  });
+
+  it("drops the loading limit once Python is ready", async () => {
+    const client = createClient(start, 5, 30);
+    const load = client.load();
+    workers[0].say({ type: "ready" });
+    await load;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(workers[0].terminate).not.toHaveBeenCalled();
+  });
+
   it("reports a crash in the middle of a scan", async () => {
     const client = createClient(start);
     const crashed = expect(client.scan("json", "{}")).rejects.toThrow("out of memory");

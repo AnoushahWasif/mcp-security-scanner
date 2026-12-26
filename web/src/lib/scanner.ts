@@ -29,18 +29,26 @@ type Message =
 export type WorkerLike = Pick<Worker, "postMessage" | "terminate" | "onmessage" | "onerror">;
 
 export const SCAN_SECONDS = 20;
+// Long enough for 6 MB on a slow phone connection. A download that stalls never fails by itself.
+export const LOAD_SECONDS = 120;
 
 /**
  * One worker, started on the first scan and kept for the next ones. A scan that runs past the
  * limit kills it, because busy Python can't be interrupted, and the next scan starts a new one.
  */
-export function createClient(start: () => WorkerLike, seconds = SCAN_SECONDS) {
+export function createClient(
+  start: () => WorkerLike,
+  seconds = SCAN_SECONDS,
+  loadSeconds = LOAD_SECONDS,
+) {
   let worker: WorkerLike | null = null;
   let ready: Promise<void> | null = null;
+  let loading: ReturnType<typeof setTimeout> | undefined;
   let nextId = 0;
   let onReply: ((message: Message) => void) | null = null;
 
   function stop() {
+    clearTimeout(loading);
     worker?.terminate();
     worker = null;
     ready = null;
@@ -56,11 +64,17 @@ export function createClient(start: () => WorkerLike, seconds = SCAN_SECONDS) {
         reject(new Error(`The scanner didn't load: ${message}`));
         waiting?.({ type: "failed", message });
       };
+      loading = setTimeout(
+        () => fail(`nothing after ${loadSeconds} seconds. Check the connection and scan again.`),
+        loadSeconds * 1000,
+      );
       const started = start();
       worker = started;
       started.onmessage = ({ data }: MessageEvent<Message>) => {
-        if (data.type === "ready") resolve();
-        else if (data.type === "failed") fail(data.message);
+        if (data.type === "ready") {
+          clearTimeout(loading);
+          resolve();
+        } else if (data.type === "failed") fail(data.message);
         else onReply?.(data);
       };
       started.onerror = (event) => fail(event.message || "the worker crashed");
