@@ -70,6 +70,7 @@ Where the OWASP MCP Top 10 (beta) has a matching item, findings carry its ID. To
 | Benchmark | `bench/` | Builds the labelled set from pinned sources, runs every scanner, writes results with hashes |
 | Action | `action.yml` | GitHub Action: scan, upload SARIF, fail on high severity or a lock mismatch |
 | Report site | `web/` (Next.js, static export) | Renders a JSON report and the benchmark leaderboard; no backend |
+| Try it box | `web/public/demo/`, `web/src/components/ScanBox.tsx` | Runs `cli.scan` on pasted text in the visitor's browser (Pyodide in a worker) |
 
 ## Data flow
 
@@ -103,6 +104,8 @@ flowchart LR
 | Information disclosure | Tool text sent to an LLM API | Judge off by default; when on, the README says what is sent where |
 | Denial of service | Huge descriptions, regex backtracking, a server that never answers | Size caps, bounded patterns with tests, timeouts on the sandbox |
 | Elevation | Running an untrusted server during a live scan | Docker with no network, read-only, non-root, dropped capabilities; tools are never called |
+| Information disclosure | A config pasted into the results page holds real secrets | Scanned in the browser, never uploaded; Pyodide served from the same site; a CSP blocks requests to other origins, in the worker too |
+| Denial of service | A paste that keeps the browser's Python busy | Runs in a worker that is killed after 20 seconds; the CLI's size caps apply |
 | Tampering (output) | Markdown or links injected into SARIF messages shown in GitHub | Untrusted text escaped and truncated in every output |
 
 ## Decisions (agreed 25 Nov 2026)
@@ -122,6 +125,7 @@ flowchart LR
 13. **Intervals are Wilson, not bootstrap (day 9, chosen before the test run).** The plan said bootstrap intervals. With 4 poisoned test items a bootstrap of a proportion is unstable and collapses at 4/4; a Wilson score interval is exact enough at small n and never leaves [0, 1]. Recall and false alarms per 100 benign both carry a 95% Wilson interval.
 14. **Rules v2 after the test split was seen (day 11+).** The v1 test score stays the headline and is never re-run. Fixes for what test exposed (#31 squatting on naming styles, #32 risky recall) start with new dev cases that reproduce the problem, are tuned on dev only, and update `rules-freeze.json` in the same commit as the rules change. If v2 is scored on test, that row is labelled *after seeing the test split* and sits beside v1, not in its place.
 15. **TypeScript and JavaScript source without a parser dependency (#82).** A small tokenizer (strings, templates, comments, regex literals) and a reader for literal values cover what the official SDK uses: `tool`/`registerTool` and the prompt and resource pairs, zod schemas (type, `.describe`, `.optional`/`.default`), `fromJsonSchema`, low-level objects with an inline `inputSchema`, and server instructions. A plain name is followed to a `const`/`let`/`var` declared once in the same file, so a config object defined above the call is read; a name declared twice is not guessed. Checked against the captured listings of three official TS servers: 26 of 26 tools, same parameter names for all, 24 of 26 descriptions identical. A real TS parser (tree-sitter, or Node's TypeScript compiler) would read more, but would add a native or Node dependency to a scanner that has none, and the text that matters is in literals.
+16. **The page runs the real scanner, not a port (#110).** The "Try it" box loads the files in `src/mcpscan` into Pyodide, which works because the scanner has no dependencies. A TypeScript copy of the rules would load faster but would drift from the ones the benchmark scores. Tests run both the browser build and the command line on the examples, the benchmark files and broken input, and the reports have to be identical. The cost is a first scan that downloads Python. Pyodide is copied from the pinned npm package at build time, so no CDN can change it. The worker starts from a blob, because a worker started from a file wouldn't inherit the page's CSP. The guard, the judge and `mcp.lock` aren't in the box.
 
 ## Plan (about 10 days)
 

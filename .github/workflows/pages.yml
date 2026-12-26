@@ -1,11 +1,11 @@
 name: Report site
 
-# Builds web/ and publishes it on GitHub Pages. Only from main, only when the site or its data
-# changes; pull requests are checked by the web job in ci.yml instead.
+# Builds web/ and publishes it on GitHub Pages. Only from main, only when the site, its
+# data or the scanner it runs changes; pull requests are checked by the web job in ci.yml instead.
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "src/mcpscan/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

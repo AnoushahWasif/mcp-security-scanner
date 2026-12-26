@@ -17,6 +17,9 @@ bench/cache/
 node_modules/
 web/.next/
 web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+web/public/scanner/
 
 # Local env
 .env

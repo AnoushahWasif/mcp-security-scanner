@@ -6,7 +6,7 @@ AI agents load their tools from MCP servers, and every tool description goes str
 
 [![CI](https://github.com/AnoushahWasif/mcp-security-scanner/actions/workflows/ci.yml/badge.svg)](https://github.com/AnoushahWasif/mcp-security-scanner/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Results page: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**
+**Try it and see the results: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**. Paste a config, a tool list or server source; it's scanned in your browser and not uploaded.
 
 On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42 and v3 to 34 of 42 while cutting its false alarms from 10 to 3, both measured after seeing the test split and labelled that way.
 
@@ -22,7 +22,7 @@ On a 453-item test split labelled after the rules were frozen: all 4 poisoned to
 
 ## Stack
 
-Python 3.12 standard library for the scanner (no runtime dependencies), scikit-learn for the optional guard, the Anthropic SDK or Ollama for the optional judge. Next.js 16 static export on GitHub Pages for the results page. pytest, ruff, vitest, ESLint; CI with pip-audit, Gitleaks and the scanner's own action.
+Python 3.12 standard library for the scanner (no runtime dependencies), scikit-learn for the optional guard, the Anthropic SDK or Ollama for the optional judge. Next.js 16 static export on GitHub Pages for the results page, with Pyodide running the scanner in the browser. pytest, ruff, vitest, ESLint; CI with pip-audit, Gitleaks and the scanner's own action.
 
 ## Architecture
 
@@ -288,7 +288,7 @@ src/mcpscan/   collect, extract (Python), extract_ts + js_tokens (TypeScript/Jav
                bench + evaluate + compare (the benchmark), site (data for the results page)
 bench/         pinned sources, labels, the labelling guide, the rules freeze
 reports/       every scored run, committed as it came out
-web/           the results page (Next.js, static)
+web/           the results page and the browser scanner (Next.js, static)
 action.yml     the GitHub Action
 docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 ```
