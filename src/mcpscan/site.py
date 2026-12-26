@@ -82,6 +82,7 @@ def layers(reports: Path) -> list[dict]:
                 "rules v3 (after seeing test)": "test-rules-v3-after-seeing.json",
                 "rules v4 (after seeing test)": "test-rules-v4-after-seeing.json",
                 "rules v5 (after seeing test)": "test-rules-v5-after-seeing.json",
+                "rules v5.1 (after seeing test)": "test-rules-v5.1-after-seeing.json",
             },
         ),
         (
@@ -92,6 +93,7 @@ def layers(reports: Path) -> list[dict]:
                 "rules v3": "dev-rules-v3.json",
                 "rules v4": "dev-rules-v4.json",
                 "rules v5": "dev-rules-v5.json",
+                "rules v5.1": "dev-rules-v5.1.json",
                 "rules v1 + judge (phi4-mini)": "dev-rules-judge-phi4-mini.json",
             },
         ),
