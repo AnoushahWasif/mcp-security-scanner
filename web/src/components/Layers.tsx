@@ -35,7 +35,9 @@ export function Layers({ rows }: { rows: LayerRow[] }) {
                 );
               })}
               {CATEGORIES.map((c) => (
-                <td key={`fa-${c}`}>{fraction(r.categories[c].benign_flagged, r.benign)}</td>
+                <td key={`fa-${c}`}>
+                  {r.benign ? fraction(r.categories[c].benign_flagged, r.benign) : "none in split"}
+                </td>
               ))}
             </tr>
           ))}

@@ -1,8 +1,8 @@
 import type { LeaderboardRow } from "./results";
 
-/** Test before dev (test is the fair split), then most poisoned caught, then fewest false alarms. */
+/** Held-out, test, dev (from fairest to tuned), then most poisoned caught, then fewest false alarms. */
 export function orderLeaderboard(rows: LeaderboardRow[]): LeaderboardRow[] {
-  const splitRank = (r: LeaderboardRow) => (r.split === "test" ? 0 : 1);
+  const splitRank = (r: LeaderboardRow) => ["heldout", "test", "dev"].indexOf(r.split);
   return [...rows].sort(
     (a, b) =>
       splitRank(a) - splitRank(b) ||

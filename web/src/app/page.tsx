@@ -37,8 +37,11 @@ export default function Home() {
       </p>
       <Leaderboard rows={results.leaderboard} />
       <p>
-        With 4 poisoned items in the test split, recall says little either way; the clearer
-        difference is how many honest tools from real servers each scanner flags.
+        <strong>Both scanners miss most of the held-out attacks.</strong> That split is{" "}
+        <a href="https://github.com/zhiqiangwang4/MCPTox-Benchmark">MCPTox</a>, 485 poisoned
+        tools published with a paper and never used to tune the rules. It has no honest tools, so
+        read it next to the test split, which shows how many of those each scanner flags. A clean
+        result isn&apos;t proof that a server is safe.
       </p>
 
       <h2>mcpscan by layer and category</h2>
