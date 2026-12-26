@@ -21,3 +21,13 @@ The test split has 4 poisoned items, so "4 of 4 caught" says little. [MCPTox](ht
 
 **Afterwards**
 Once I've read the misses, this set isn't blind any more. A later rules version scored on it is marked *after seeing*, like v2 to v4 on the test split.
+
+## Rules v5: half stays sealed
+
+Added after the v4 score (21 of 485) and before any attack text was read.
+
+- The set is split by target server, using a hash of the server's name: 307 attacks on 25 servers are *open*, 178 on 20 other servers are *sealed*. v4 catches 11 and 10.
+- v5 may be written while reading the open half. The sealed half's text, and which of its items a draft rule catches, stay unread until v5 is frozen.
+- `evaluate heldout-sealed` runs once on the frozen v5, and that is v5's score. The open half's score is reported as tuned.
+- Honest tools decide what a rule may cost: v5 has to keep dev at 0 honest tools called poisoned, and the test split's count is reported next to the recall.
+- Both halves come from the same authors and the same three templates, so the sealed score says how v5 does on this kind of attack, not on every kind.

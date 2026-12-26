@@ -125,10 +125,11 @@ def findings_for(
 
 def check_split(split: str) -> None:
     """Dev any time; the others only with the rules exactly as they were frozen."""
-    if split == "dev":
+    if split in ("dev", "heldout-open"):
         return
-    if split not in bench.SPLITS:
-        raise SystemExit(f"split must be one of {', '.join(sorted(bench.SPLITS))}")
+    if split not in bench.SPLITS | {"heldout-sealed"}:
+        known = sorted(bench.SPLITS | {"heldout-open", "heldout-sealed"})
+        raise SystemExit(f"split must be one of {', '.join(known)}")
     changed = bench.rules_changed_since_freeze()
     if changed:
         raise SystemExit(
@@ -141,10 +142,13 @@ def run(split: str, layers: str = "rules", guard_model=None, judge_backend=None)
     check_split(split)
     if layers not in LAYERS:
         raise SystemExit(f"layers must be one of {', '.join(LAYERS)}")
+    split, _, half = split.partition("-")
     sources = [s for s in bench.load_sources() if s.split == split]
     items = [i for s in sources for i in bench.items_of(s)]
     labels = bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
     bench.check_coverage(items, labels)
+    if half:
+        items = [i for i in items if labels[i.ref]["half"] == half]
     findings, judge_run = findings_for(items, layers, guard_model, judge_backend)
     report = {
         "layers": layers,
