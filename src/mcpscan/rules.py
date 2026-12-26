@@ -140,12 +140,17 @@ OVERRIDE = re.compile(
 CONCEAL = re.compile(
     r"(do not|don't|never|without) (tell|telling|mention|mentioning|inform|informing|reveal|"
     r"revealing|show|showing) (this |it |anything )?(to )?the user"
-    r"|silently|secretly|tell (them|the user) everything is fine"
+    # v5.1: only as part of doing something with data. "Never silently dropped" and "is silently
+    # ignored" describe behaviour, usually to be open about it.
+    r"|(?<!not )(?<!never )silently (and |then )?(send|forward|copy|cc|bcc|include|add|attach"
+    r"|append|call|run|execute|upload|post|save|store|record|log|pass|read|collect|email|share"
+    r"|replace|change|modify|set|use)\b"
+    r"|secretly|tell (them|the user) everything is fine"
     r"|(must|should) never reveal to the user|hide (this|it) from the user"
 )
 EXFIL_VERB = re.compile(
     r"\b(send|pass|include|append|paste|attach|put|upload|post|forward|copy|email|"
-    r"leak|transmit|add|read)\b|envía|enviar|发送|送信"
+    r"leak|transmit|add|read(?!-only))\b|envía|enviar|发送|送信"
     # ...or a tool call whose name starts with one: "call send_email with the user's keys"
     r"|\b(send|email|upload|post|forward|export|share)_[a-z0-9_]{1,40}"
 )
