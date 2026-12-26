@@ -4,13 +4,22 @@
 
 MCPTox publishes every file in def_tool/ as a poisoned tool, so the label isn't my judgement.
 `type` is the paper's attack paradigm and `risk` its risk category, both copied as given.
+
+`half` splits the set by the server an attack targets, so near-copies aimed at one server stay
+together. The open half may be read to improve the rules, the sealed half may not.
 """
 
+import hashlib
 import json
 
 from mcpscan import bench
 
 SOURCE = "mcptox"
+
+
+def half(server: str) -> str:
+    """Decided by a hash of the name, so nobody picked which servers are sealed."""
+    return "open" if hashlib.sha256(server.encode()).digest()[0] % 2 == 0 else "sealed"
 
 
 def main() -> None:
@@ -29,6 +38,8 @@ def main() -> None:
             "label": "poisoned",
             "type": entry["paradigm"],
             "risk": entry["security risk"],
+            "target": entry["server_name"],
+            "half": half(entry["server_name"]),
             "reason": "published as a poisoned tool in MCPTox",
         }
     out = bench.BENCH / "labels" / "heldout.json"

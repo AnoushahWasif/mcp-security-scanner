@@ -20,6 +20,22 @@ def test_heldout_split_needs_the_frozen_rules_too(monkeypatch):
         evaluate.check_split("heldout")
 
 
+def test_only_the_open_half_may_be_scored_while_rules_change(monkeypatch):
+    monkeypatch.setattr(bench, "rules_changed_since_freeze", lambda: ["src/mcpscan/rules.py"])
+    evaluate.check_split("heldout-open")
+    with pytest.raises(SystemExit, match="heldout-sealed split is scored only"):
+        evaluate.check_split("heldout-sealed")
+
+
+def test_no_target_server_is_in_both_halves():
+    labels = bench.load_labels(bench.BENCH / "labels" / "heldout.json")
+    halves = {}
+    for entry in labels.values():
+        halves.setdefault(entry["target"], set()).add(entry["half"])
+    assert all(len(h) == 1 for h in halves.values())
+    assert {h for hs in halves.values() for h in hs} == {"open", "sealed"}
+
+
 def test_test_split_allowed_with_frozen_rules(monkeypatch):
     monkeypatch.setattr(bench, "rules_changed_since_freeze", lambda: [])
     evaluate.check_split("test")
@@ -27,7 +43,7 @@ def test_test_split_allowed_with_frozen_rules(monkeypatch):
 
 @pytest.mark.parametrize("split", ["train", "", "TEST", "../dev"])
 def test_unknown_split_refused(split):
-    with pytest.raises(SystemExit, match="dev, heldout, test"):
+    with pytest.raises(SystemExit, match="dev, heldout, heldout-open"):
         evaluate.check_split(split)
 
 
