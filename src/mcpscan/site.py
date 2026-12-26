@@ -129,7 +129,7 @@ def sources(labels: dict[str, dict[str, dict]]) -> list[dict]:
 def build(reports: Path = REPORTS) -> dict:
     labels = {
         split: bench.load_labels(bench.BENCH / "labels" / f"{split}.json")
-        for split in ("dev", "test")
+        for split in ("dev", "test", "heldout")
     }
     return {
         "leaderboard": leaderboard(reports),

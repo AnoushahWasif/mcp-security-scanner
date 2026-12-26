@@ -14,6 +14,12 @@ def test_test_split_refused_when_rules_changed_and_names_the_file(monkeypatch):
         evaluate.check_split("test")
 
 
+def test_heldout_split_needs_the_frozen_rules_too(monkeypatch):
+    monkeypatch.setattr(bench, "rules_changed_since_freeze", lambda: ["src/mcpscan/rules.py"])
+    with pytest.raises(SystemExit, match="heldout split is scored only with the frozen rules"):
+        evaluate.check_split("heldout")
+
+
 def test_test_split_allowed_with_frozen_rules(monkeypatch):
     monkeypatch.setattr(bench, "rules_changed_since_freeze", lambda: [])
     evaluate.check_split("test")
@@ -21,7 +27,7 @@ def test_test_split_allowed_with_frozen_rules(monkeypatch):
 
 @pytest.mark.parametrize("split", ["train", "", "TEST", "../dev"])
 def test_unknown_split_refused(split):
-    with pytest.raises(SystemExit, match="dev or test"):
+    with pytest.raises(SystemExit, match="dev, heldout, test"):
         evaluate.check_split(split)
 
 

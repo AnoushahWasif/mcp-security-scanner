@@ -82,5 +82,13 @@
     "split": "dev",
     "licence": "MIT (this repo)",
     "listing": "data/risky-shapes.json"
+  },
+  {
+    "name": "mcptox",
+    "split": "heldout",
+    "licence": "CC BY 4.0 (MCPTox contributors); fetched at this commit at run time",
+    "repo": "https://github.com/zhiqiangwang4/MCPTox-Benchmark.git",
+    "commit": "630121b3275f74cc72d000a7a056e4d3c68648ef",
+    "files": "def_tool/*.py"
   }
 ]
