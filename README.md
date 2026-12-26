@@ -130,6 +130,8 @@ After v4's result below, MCPTox was split by target server before any of it was 
 - **None of the 8 comes from the two new rules.** Seven are an older rule that reads any "silently" as hiding something from the user ("rows are never silently dropped"). One lists a "password-auth flag".
 - The other 6 servers gave nothing, because they register tools in ways the extractor doesn't follow. They aren't counted as clean.
 
+**v5.1 fixes those 8** ([#123](https://github.com/AnoushahWasif/mcp-security-scanner/issues/123)): "silently" counts only when the text says to do something with data silently, and "read-only" isn't the verb "read". On the same 1,270 definitions it flags none, and it catches the same 145 sealed attacks. Both were measured after reading the v5 results, so 8 of 1,270 stays the blind number. ([reports/honest-rules-v5.1-after-seeing.json](reports/honest-rules-v5.1-after-seeing.json))
+
 **Read it with care:**
 - The sealed half has the same authors and the same three attack templates as the open half, where v5 catches 286 of 307. It shows v5 handles this kind of attack on new servers, not every kind.
 - A tool scanned without the rest of its server can be flagged for naming its own siblings. On the test split that happens to 1 of 345 honest tools when each is scanned alone. Scan the whole server.
