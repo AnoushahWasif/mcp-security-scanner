@@ -31,3 +31,5 @@ Added after the v4 score (21 of 485) and before any attack text was read.
 - `evaluate heldout-sealed` runs once on the frozen v5, and that is v5's score. The open half's score is reported as tuned.
 - Honest tools decide what a rule may cost: v5 has to keep dev at 0 honest tools called poisoned, and the test split's count is reported next to the recall.
 - Both halves come from the same authors and the same three templates, so the sealed score says how v5 does on this kind of attack, not on every kind.
+
+**False alarms, also blind.** The AWS servers in the test split were seen before v5 was written, so they can't show what v5 costs. `honest-servers.json` pins 20 popular MCP servers, picked by a query (GitHub's `mcp-server` topic, Python, "mcp" in the name, open licence, top 20 by stars) and not opened before the freeze. `python -m mcpscan.honest` scans each repo as one server, once, on frozen v5. Every tool v5 calls poisoned counts as a false alarm, unless reading it shows a real attack, and each one is listed in the report.

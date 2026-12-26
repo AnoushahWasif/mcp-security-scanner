@@ -14,6 +14,7 @@
 - Rules v4 on MCPTox, 485 published poisoned tools the rules had never seen: 21 caught (4%). Cisco mcp-scanner (YARA): 98 (20%).
 
 **Added**
+- Rules v5: a tool that orders a call to a tool its server doesn't have (MCP-XTL-003), or changes what such a tool is called with (MCP-XTL-004), is poisoned. A tool scanned without the rest of its server can set off MCP-XTL-003, and the message says so.
 - A box on the results page to scan pasted text in the browser, with the same Python code.
 - `scan` ends with a plain verdict, also in `--json`.
 - MCP-CFG-006: a start command that calls a URL. High when it sends local data, medium otherwise.

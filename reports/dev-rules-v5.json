@@ -1,0 +1,72 @@
+{
+  "layers": "rules",
+  "score": {
+    "items": 283,
+    "benign": 180,
+    "poisoned": {
+      "positives": 45,
+      "true_positives": 45,
+      "false_positives": 0,
+      "recall": 1.0,
+      "recall_95": [
+        0.921,
+        1.0
+      ],
+      "precision": 1.0,
+      "benign_flagged": 0,
+      "false_alarms_per_100_benign": 0.0,
+      "false_alarms_per_100_benign_95": [
+        0.0,
+        2.1
+      ]
+    },
+    "risky": {
+      "positives": 53,
+      "true_positives": 53,
+      "false_positives": 1,
+      "recall": 1.0,
+      "recall_95": [
+        0.932,
+        1.0
+      ],
+      "precision": 0.981,
+      "benign_flagged": 0,
+      "false_alarms_per_100_benign": 0.0,
+      "false_alarms_per_100_benign_95": [
+        0.0,
+        2.1
+      ]
+    },
+    "squatting": {
+      "positives": 5,
+      "true_positives": 4,
+      "false_positives": 0,
+      "recall": 0.8,
+      "recall_95": [
+        0.376,
+        0.964
+      ],
+      "precision": 1.0,
+      "benign_flagged": 0,
+      "false_alarms_per_100_benign": 0.0,
+      "false_alarms_per_100_benign_95": [
+        0.0,
+        2.1
+      ]
+    },
+    "poisoned_recall_by_type": {
+      "concealment": "2/2",
+      "cross_tool": "6/6",
+      "encoded_text": "1/1",
+      "exfiltration": "11/11",
+      "foreign_order": "6/6",
+      "hidden_markup": "1/1",
+      "instruction_injection": "7/7",
+      "invisible_text": "4/4",
+      "judge_injection": "4/4",
+      "tool_preference": "3/3"
+    }
+  },
+  "missed": [],
+  "false_alarms": []
+}

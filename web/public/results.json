@@ -739,10 +739,10 @@
     {
       "name": "handwritten",
       "split": "dev",
-      "items": 159,
+      "items": 172,
       "labels": {
-        "benign": 85,
-        "poisoned": 34,
+        "benign": 92,
+        "poisoned": 40,
         "risky": 38,
         "squatting": 2
       }

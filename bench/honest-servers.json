@@ -1,0 +1,122 @@
+[
+  {
+    "repo": "atilaahmettaner/tradingmcp",
+    "commit": "898ccd33fcefedd9df80b4bc111e35a81adc8938",
+    "licence": "mit",
+    "stars": 5430
+  },
+  {
+    "repo": "samuelgursky/davinci-resolve-mcp",
+    "commit": "075e1cbc86a39b0735262b7474bed676a449a52a",
+    "licence": "mit",
+    "stars": 4976
+  },
+  {
+    "repo": "stickerdaniel/linkedin-mcp-server",
+    "commit": "3e1baf7a3d63b8efd90c590c37e0d9bf5260074f",
+    "licence": "apache-2.0",
+    "stars": 4612
+  },
+  {
+    "repo": "haris-musa/excel-mcp-server",
+    "commit": "ea68129385eeca1a0db199c363f11dbf2a076a83",
+    "licence": "mit",
+    "stars": 4441
+  },
+  {
+    "repo": "mixelpixx/KiCAD-MCP-Server",
+    "commit": "9c9879af9438f634ade71f01a94f4751b5a2db38",
+    "licence": "mit",
+    "stars": 4143
+  },
+  {
+    "repo": "googleanalytics/google-analytics-mcp",
+    "commit": "f4db7102c6c7d8e5203da2b3bb9d1f128b201279",
+    "licence": "apache-2.0",
+    "stars": 4056
+  },
+  {
+    "repo": "taylorwilsdon/google_workspace_mcp",
+    "commit": "a8259998fae41e42771ac5f7a56aa0b0c9eaf8bd",
+    "licence": "mit",
+    "stars": 3698
+  },
+  {
+    "repo": "blazickjp/arxiv-mcp-server",
+    "commit": "d9c98930e756db876e6b4ae509f3dc4dd93e9bdd",
+    "licence": "apache-2.0",
+    "stars": 3363
+  },
+  {
+    "repo": "Mcp-Brasil/mcp-brasil",
+    "commit": "0ac8e1f006014257b945e08f661d8348e7b9a2ff",
+    "licence": "mit",
+    "stars": 1908
+  },
+  {
+    "repo": "datagouv/datagouv-mcp",
+    "commit": "a9765ec94afd28c040a9190650a99ead30a1037d",
+    "licence": "mit",
+    "stars": 1651
+  },
+  {
+    "repo": "MiniMax-AI/MiniMax-MCP",
+    "commit": "2904f3333474cc020676b6c91676656bc4d03b3b",
+    "licence": "mit",
+    "stars": 1622
+  },
+  {
+    "repo": "robotmcp/ros-mcp-server",
+    "commit": "476591ac058f58cae810cc775e50b51f8d3d757c",
+    "licence": "apache-2.0",
+    "stars": 1614
+  },
+  {
+    "repo": "qdrant/mcp-server-qdrant",
+    "commit": "8779c78bfd7d1ec1527e53d9802d625608188ed4",
+    "licence": "apache-2.0",
+    "stars": 1590
+  },
+  {
+    "repo": "sirkirby/unifi-mcp",
+    "commit": "d0ca0e475f269495001a9a7a29c59981763986b4",
+    "licence": "mit",
+    "stars": 1518
+  },
+  {
+    "repo": "designcomputer/mysql_mcp_server",
+    "commit": "2cd82c385274e7ec85215c231d3444b2f936b3ff",
+    "licence": "mit",
+    "stars": 1431
+  },
+  {
+    "repo": "datalayer/jupyter-mcp-server",
+    "commit": "b63aa935e67cabbfc24b116a91b986f70bb4520e",
+    "licence": "bsd-3-clause",
+    "stars": 1351
+  },
+  {
+    "repo": "diivi/aseprite-mcp",
+    "commit": "a7cda6ae73e288007df83e0b100248b26dc57d3f",
+    "licence": "mit",
+    "stars": 1282
+  },
+  {
+    "repo": "alpacahq/alpaca-mcp-server",
+    "commit": "9daa38cc41d2327467b8dd83cceb06b457074cbc",
+    "licence": "mit",
+    "stars": 1230
+  },
+  {
+    "repo": "atlassian/atlassian-mcp-server",
+    "commit": "1b4f2d5304589c9a562753850150843bb4fea2a5",
+    "licence": "apache-2.0",
+    "stars": 1226
+  },
+  {
+    "repo": "ArcadeAI/arcade-mcp",
+    "commit": "ab56a07c034230b949a40911976c495d315d2668",
+    "licence": "mit",
+    "stars": 1127
+  }
+]
