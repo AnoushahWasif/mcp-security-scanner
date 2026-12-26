@@ -3,14 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "prepare-scanner": "node scripts/prepare-scanner.mjs",
+    "dev": "pnpm prepare-scanner && next dev",
+    "build": "pnpm prepare-scanner && next build",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "next": "16.5.1",
+    "pyodide": "314.0.8",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
