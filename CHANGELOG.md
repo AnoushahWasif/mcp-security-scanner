@@ -6,6 +6,7 @@
 - A file with both `mcpServers` and tool definitions was read as a config only: the tools were skipped and the run could say "no findings". Both halves are scanned now, including definitions inside a server entry, and a `tools` key that isn't a list of definitions is named in the output.
 - Secrets written inside a longer value (`"note": "api_key = ..."`, `-e API_KEY=...`) are found. In arguments only the secret is redacted, not the whole argument, so a token no longer hides a `curl | sh` next to it.
 - AWS ARNs in env aren't called secrets.
+- Half of a surrogate pair (`"\ud83d"`) in a definition no longer crashes `scan`, `lock` or `capture`.
 
 - `write_file(path, content)` and other tools that write, edit, move or delete a file at any path are flagged (MCP-CAP-007), and so are tools that run a shell without the word "command" (MCP-CAP-001). Rules v4; the test split scores the same as v3.
 

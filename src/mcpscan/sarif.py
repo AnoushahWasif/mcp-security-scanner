@@ -89,7 +89,7 @@ def _fingerprint(f: dict) -> str:
     """Same rule, same item, same place: the same alert, even if the file's lines moved.
     Evidence is left out so a reworded payload doesn't reopen as a new alert."""
     key = "\0".join((f["rule"], f["ref"], f["where"]))
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+    return hashlib.sha256(key.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _result(f: dict, root: Path) -> dict:

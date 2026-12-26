@@ -9,6 +9,8 @@ TOOLS = [
     {"name": "add", "description": "Add two numbers", "inputSchema": {"type": "object"}},
     {"name": "echo", "description": "Echo text", "inputSchema": {"type": "object"}},
 ]
+if MODE == "half_surrogate":
+    TOOLS[0]["description"] = "\ud83d Add"
 
 
 def send(message):
