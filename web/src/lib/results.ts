@@ -5,7 +5,7 @@ export type Interval = [number, number] | null;
 
 export type LeaderboardRow = {
   scanner: string;
-  split: "dev" | "test";
+  split: "dev" | "test" | "heldout";
   tuned_on_this_split: boolean;
   poisoned_caught: number;
   poisoned_total: number;
@@ -29,7 +29,7 @@ export type CategoryResult = {
 };
 
 export type LayerRow = {
-  split: "dev" | "test";
+  split: "dev" | "test" | "heldout";
   layer: string;
   items: number;
   benign: number;

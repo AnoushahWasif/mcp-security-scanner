@@ -26,20 +26,30 @@ def comparable(items: list[Item]) -> list[Item]:
     return [i for i in items if i.kind in KINDS]
 
 
-def write_inputs(items: list[Item], folder: Path) -> dict[str, dict[str, Path]]:
-    """One tools/prompts/resources file per server, from the definitions as collected."""
-    files: dict[str, dict[str, Path]] = {}
-    by_server: dict[str, dict[str, list]] = {}
+def batches(items: list[Item]) -> list[dict[tuple[str, str], Item]]:
+    """Items grouped so that no two in a batch share a kind and name, which is all a verdict
+    carries. Cisco judges each item on its own, so servers can share a run; one run per server
+    would start it hundreds of times on the held-out split."""
+    out: list[dict[tuple[str, str], Item]] = []
     for item in comparable(items):
-        by_server.setdefault(item.server, {}).setdefault(KINDS[item.kind], []).append(
-            item.definition
-        )
-    for n, (server, lists) in enumerate(sorted(by_server.items())):
-        files[server] = {}
-        for key, definitions in lists.items():
-            path = folder / f"{n}-{key}.json"
-            path.write_text(json.dumps({key: definitions}), encoding="utf-8")
-            files[server][key] = path
+        key = (item.kind, item.name)
+        batch = next((b for b in out if key not in b), None)
+        if batch is None:
+            batch = {}
+            out.append(batch)
+        batch[key] = item
+    return out
+
+
+def write_inputs(batch: dict[tuple[str, str], Item], folder: Path) -> dict[str, Path]:
+    """One tools/prompts/resources file, from the definitions as collected."""
+    lists: dict[str, list] = {}
+    for item in batch.values():
+        lists.setdefault(KINDS[item.kind], []).append(item.definition)
+    files = {}
+    for key, definitions in lists.items():
+        files[key] = folder / f"{key}.json"
+        files[key].write_text(json.dumps({key: definitions}), encoding="utf-8")
     return files
 
 
@@ -55,14 +65,13 @@ def _result_name(result: dict) -> tuple[str, str]:
     return kind, name
 
 
-def flagged(server: str, output: dict) -> set[str]:
-    """Refs Cisco called unsafe. A result that didn't complete counts as not flagged."""
-    refs = set()
-    for result in output.get("scan_results", []):
-        if result.get("status") == "completed" and result.get("is_safe") is False:
-            kind, name = _result_name(result)
-            refs.add(f"{server}/{kind}/{name}")
-    return refs
+def flagged(output: dict) -> set[tuple[str, str]]:
+    """Kind and name of what Cisco called unsafe. A result that didn't complete isn't flagged."""
+    return {
+        _result_name(result)
+        for result in output.get("scan_results", [])
+        if result.get("status") == "completed" and result.get("is_safe") is False
+    }
 
 
 def run_cisco(exe: Path, inputs: dict[str, Path]) -> dict:
@@ -82,14 +91,14 @@ def run_cisco(exe: Path, inputs: dict[str, Path]) -> dict:
 
 def cisco_findings(items: list[Item], exe: Path) -> list[rules.Finding]:
     """Cisco's verdicts as findings, so evaluate.score can read them."""
-    with tempfile.TemporaryDirectory() as tmp:
-        refs: set[str] = set()
-        for server, inputs in write_inputs(items, Path(tmp)).items():
-            refs |= flagged(server, run_cisco(exe, inputs))
-    known = {i.ref for i in items}
+    refs: set[str] = set()
+    for batch in batches(items):
+        with tempfile.TemporaryDirectory() as tmp:
+            unsafe = flagged(run_cisco(exe, write_inputs(batch, Path(tmp))))
+        refs |= {batch[key].ref for key in unsafe if key in batch}
     return [
         rules.Finding("CISCO-YARA", "poisoned", "high", ref, "item", "unsafe", "")
-        for ref in sorted(refs & known)
+        for ref in sorted(refs)
     ]
 
 
@@ -102,7 +111,7 @@ def run(split: str, exe: Path) -> dict:
     theirs = cisco_findings(items, exe)
     benign = sum(1 for i in items if labels[i.ref]["label"] == "benign")
     report = {"split": split, "items": len(items), "benign": benign, "scanners": {}}
-    for name, findings in (("mcpscan rules v1", ours), ("cisco mcp-scanner yara", theirs)):
+    for name, findings in (("mcpscan rules v4", ours), ("cisco mcp-scanner yara", theirs)):
         scored = evaluate.score(items, labels, findings)
         flagged_refs = {f.ref for f in findings}
         risky = [r for r in (i.ref for i in items) if labels[r]["label"] == "risky"]
@@ -118,5 +127,5 @@ def run(split: str, exe: Path) -> dict:
 if __name__ == "__main__":
     argv = sys.argv[1:]
     if len(argv) != 3 or argv[1] != "--cisco":
-        raise SystemExit("usage: python -m mcpscan.compare <dev|test> --cisco PATH")
+        raise SystemExit("usage: python -m mcpscan.compare <dev|test|heldout> --cisco PATH")
     print(json.dumps(run(argv[0], Path(argv[2])), indent=2))

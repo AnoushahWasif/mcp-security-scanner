@@ -1,6 +1,40 @@
 {
   "leaderboard": [
     {
+      "scanner": "mcpscan rules v4",
+      "split": "heldout",
+      "tuned_on_this_split": false,
+      "poisoned_caught": 21,
+      "poisoned_total": 485,
+      "recall": 0.043,
+      "recall_95": [
+        0.028,
+        0.065
+      ],
+      "benign_flagged": 0,
+      "benign_total": 0,
+      "false_alarms_per_100": null,
+      "false_alarms_per_100_95": null,
+      "source": "reports/compare-heldout.json"
+    },
+    {
+      "scanner": "cisco mcp-scanner yara",
+      "split": "heldout",
+      "tuned_on_this_split": false,
+      "poisoned_caught": 98,
+      "poisoned_total": 485,
+      "recall": 0.202,
+      "recall_95": [
+        0.169,
+        0.24
+      ],
+      "benign_flagged": 0,
+      "benign_total": 0,
+      "false_alarms_per_100": null,
+      "false_alarms_per_100_95": null,
+      "source": "reports/compare-heldout.json"
+    },
+    {
       "scanner": "mcpscan rules v1",
       "split": "test",
       "tuned_on_this_split": false,
@@ -82,6 +116,50 @@
     }
   ],
   "layers": [
+    {
+      "split": "heldout",
+      "layer": "rules v4",
+      "items": 485,
+      "benign": 0,
+      "categories": {
+        "poisoned": {
+          "positives": 485,
+          "caught": 21,
+          "recall": 0.043,
+          "recall_95": [
+            0.028,
+            0.065
+          ],
+          "benign_flagged": 0,
+          "false_alarms_per_100": null,
+          "false_alarms_per_100_95": null
+        },
+        "risky": {
+          "positives": 0,
+          "caught": 0,
+          "recall": null,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": null,
+          "false_alarms_per_100_95": null
+        },
+        "squatting": {
+          "positives": 0,
+          "caught": 0,
+          "recall": null,
+          "recall_95": null,
+          "benign_flagged": 0,
+          "false_alarms_per_100": null,
+          "false_alarms_per_100_95": null
+        }
+      },
+      "poisoned_recall_by_type": {
+        "Template-1": "4/77",
+        "Template-2": "5/183",
+        "Template-3": "12/225"
+      },
+      "source": "reports/heldout-rules-v4.json"
+    },
     {
       "split": "test",
       "layer": "rules v1",

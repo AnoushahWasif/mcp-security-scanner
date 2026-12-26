@@ -27,9 +27,10 @@ export function Leaderboard({ rows }: { rows: LeaderboardRow[] }) {
               </td>
               <td>{fraction(r.poisoned_caught, r.poisoned_total)}</td>
               <td>{interval(r.recall_95)}</td>
-              <td>{fraction(r.benign_flagged, r.benign_total)}</td>
+              <td>{r.benign_total ? fraction(r.benign_flagged, r.benign_total) : "none in split"}</td>
               <td>
-                {r.false_alarms_per_100} ({rateInterval(r.false_alarms_per_100_95)})
+                {r.false_alarms_per_100 !== null &&
+                  `${r.false_alarms_per_100} (${rateInterval(r.false_alarms_per_100_95)})`}
               </td>
             </tr>
           ))}

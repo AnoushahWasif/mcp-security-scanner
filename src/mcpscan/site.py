@@ -42,7 +42,7 @@ def leaderboard(reports: Path) -> list[dict]:
     """Every scanner on the same items: the kinds all of them read. The honest-item count comes
     from the report, not today's labels: dev has grown since the comparison was run."""
     rows = []
-    for split in ("test", "dev"):
+    for split in ("heldout", "test", "dev"):
         name = f"compare-{split}.json"
         report = _load(name, reports)
         if "benign" not in report:
@@ -70,6 +70,7 @@ def layers(reports: Path) -> list[dict]:
     """Our layers on the whole test split, then on dev."""
     rows = []
     for split, files in (
+        ("heldout", {"rules v4": "heldout-rules-v4.json"}),
         (
             "test",
             {

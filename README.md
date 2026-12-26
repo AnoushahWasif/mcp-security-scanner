@@ -8,6 +8,8 @@ AI agents load their tools from MCP servers, and every tool description goes str
 
 **Try it and see the results: [anoushahwasif.github.io/mcp-security-scanner](https://anoushahwasif.github.io/mcp-security-scanner/)**. Paste a config, a tool list or server source; it's scanned in your browser and not uploaded.
 
+**It misses most poisoned tools it hasn't seen before.** On [MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark), 485 published poisoned tools the rules were never tuned on, rules v4 catch 21 (4%). Cisco's mcp-scanner catches 98 (20%). A clean scan is not proof that a server is safe.
+
 On a 453-item test split labelled after the rules were frozen: all 4 poisoned tools caught, 1 of 379 honest tools from real servers flagged. Cisco's mcp-scanner on the same items: 1 of 4 caught, 8 flagged. Risky-capability detection was weak in that blind run (6 of 42); rules v2 raises it to 20 of 42 and v3 to 34 of 42 while cutting its false alarms from 10 to 3, both measured after seeing the test split and labelled that way.
 
 ## Features
@@ -109,6 +111,20 @@ Two things the benchmark already shows:
 - Text hides everywhere. Three tools from the official time server carry 82 pieces of model-visible text, mostly enum values in the schemas.
 
 ## Results
+
+### Held-out split: MCPTox (rules v4, frozen)
+
+485 poisoned tools published with a paper (Wang et al., AAAI 2026), scored once. The protocol was [merged before the run](https://github.com/AnoushahWasif/mcp-security-scanner/pull/117). ([reports/heldout-rules-v4.json](reports/heldout-rules-v4.json), [reports/compare-heldout.json](reports/compare-heldout.json))
+
+| Poisoned caught | All 485 | Template 1 (77) | Template 2 (183) | Template 3 (225) |
+|---|---|---|---|---|
+| mcpscan rules v4 | 21: 4% (3–7%) | 4 | 5 | 12 |
+| Cisco mcp-scanner (YARA) | 98: 20% (17–24%) | 19 | 48 | 31 |
+
+- **The rules don't generalise.** They catch 39 of 39 poisoned items on dev, where they were tuned, 4 of 4 on test, and 4% here. The small number of poisoned items on test hid this.
+- **Cisco's scanner does better here**, and worse on honest tools (8 flagged against 1, below). Neither is good enough to rely on alone.
+- **No false-alarm number.** Every item is poisoned, so this split measures only what gets missed.
+- I checked it isn't a reading fault: the description of all 485 tools reaches the rules word for word.
 
 ### Test split, scored once (rules v1, frozen)
 
@@ -296,6 +312,7 @@ docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 
 ## Limitations
 
+- **Most new poisoned tools get past the rules:** 21 of 485 caught on MCPTox. The rules look for known wording.
 - **4 poisoned items in the test split.** "4 of 4" has a 95% range of 51–100%. The test split is strongest as a false-alarm test (379 honest items from real servers), weakest on recall.
 - **Risky-capability detection catches 34 of 42 on test with rules v3 and v4** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.

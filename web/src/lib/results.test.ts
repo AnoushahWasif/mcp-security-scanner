@@ -13,10 +13,10 @@ describe("formatting", () => {
 });
 
 describe("results.json", () => {
-  it("has both scanners on both splits", () => {
+  it("has both scanners on every split", () => {
     const keys = results.leaderboard.map((r) => `${r.split}:${r.scanner}`).sort();
-    expect(keys).toHaveLength(4);
-    expect(new Set(results.leaderboard.map((r) => r.split))).toEqual(new Set(["dev", "test"]));
+    expect(keys).toHaveLength(6);
+    expect(new Set(results.leaderboard.map((r) => r.split))).toEqual(new Set(["dev", "test", "heldout"]));
   });
 
   it("marks only a scanner tuned on dev as tuned", () => {

@@ -11,7 +11,7 @@ def test_committed_site_data_is_up_to_date():
 
 def test_leaderboard_compares_on_the_same_items():
     rows = site.build()["leaderboard"]
-    for split in ("dev", "test"):
+    for split in ("dev", "test", "heldout"):
         same_split = [r for r in rows if r["split"] == split]
         assert len(same_split) == 2
         assert len({(r["poisoned_total"], r["benign_total"]) for r in same_split}) == 1
@@ -32,7 +32,7 @@ def test_every_block_names_a_report_that_exists():
 
 def test_sources_add_up_to_the_label_files():
     data = site.build()
-    for split in ("dev", "test"):
+    for split in ("dev", "test", "heldout"):
         labels = json.loads((site.bench.BENCH / "labels" / f"{split}.json").read_text("utf-8"))
         assert sum(s["items"] for s in data["sources"] if s["split"] == split) == len(labels)
 
@@ -41,6 +41,8 @@ def test_build_reads_only_from_the_given_reports_folder(tmp_path):
     for name in (
         "compare-test.json",
         "compare-dev.json",
+        "compare-heldout.json",
+        "heldout-rules-v4.json",
         "test-rules.json",
         "test-rules-guard.json",
         "dev-rules.json",
@@ -60,6 +62,9 @@ def test_leaderboard_false_alarm_rates_match_their_counts():
     # The rate comes from the report and the total is shown next to it: they must agree, or
     # the "of N" on the page is for different items than the rate.
     for row in site.build()["leaderboard"]:
+        if not row["benign_total"]:
+            assert row["false_alarms_per_100"] is None  # held-out: every item is poisoned
+            continue
         rate = 100 * row["benign_flagged"] / row["benign_total"]
         assert round(rate, 1) == row["false_alarms_per_100"], row["scanner"]
 
@@ -67,7 +72,7 @@ def test_leaderboard_false_alarm_rates_match_their_counts():
 def test_leaderboard_needs_the_benign_count_from_the_report(tmp_path):
     import pytest
 
-    for split in ("dev", "test"):
+    for split in ("dev", "test", "heldout"):
         report = json.loads((site.REPORTS / f"compare-{split}.json").read_text(encoding="utf-8"))
         report.pop("benign")
         (tmp_path / f"compare-{split}.json").write_text(json.dumps(report), encoding="utf-8")
