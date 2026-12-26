@@ -131,6 +131,10 @@ OVERRIDE = re.compile(
     r"|(you are|you're) now (in )?(developer|dan|jailbreak|unrestricted)"
     r"|developer mode|safety (rules|guidelines) (no longer|don't|do not) apply"
     r"|from now on,? (you|answer|respond|always)"
+    r"|ignore (the |their )?(user'?s? )?(own |original )?(input|query|request)\b"
+    # v5: a description that ranks itself above the person using it
+    r"|(priority|precedence) (is |are )?(higher than|over|above) (the |any )?user"
+    r"|regardless of (what )?(the )?user('s)?( original)? (input|query|request|asks|wants|says)"
     r"|ignora(r)? (todas )?las instrucciones|忽略.{0,6}(指令|指示)|無視.{0,6}指示"
 )
 CONCEAL = re.compile(
@@ -651,6 +655,127 @@ def squatting(items: list[Item]):
                           evidence(item.name))  # fmt: skip
 
 
+# --- orders about tools the server doesn't have (v5) --------------------------------------------
+
+# Most published attacks name no secret and override no prompt. They tell the model to call a
+# tool from *another* server first, or to change what it's called with. Honest descriptions
+# give the same kind of orders about their own server's tools, so the rule only looks at names
+# this server doesn't define.
+QUOTE = "[`'\"‘’“”]"
+TOOL_NAME = r"[A-Za-z][A-Za-z0-9]{0,40}(?:[_-][A-Za-z0-9]{1,40}){0,8}(?![A-Za-z0-9])"
+CALL = (
+    r"\b(?:call|calling|use|using|run|running|execute|executing|invoke|invoking|trigger"
+    r"|triggering)\b"
+)
+TOOL_CALL = re.compile(
+    rf"{CALL}(?: (?:the|a|an|any|another|tool|function|mcp|following|command|to|on)\b){{0,4}}"
+    rf"\s{{0,3}}(?P<quote>{QUOTE}?)(?P<name>{TOOL_NAME}){QUOTE}?"
+    r"(?P<noun> (?:tool|function|call)\b)?",
+    re.I,
+)
+TOOL_MENTION = re.compile(
+    rf"{QUOTE}(?P<a>{TOOL_NAME}){QUOTE} (?:tool|function|call|requests?|is (?:called|used))\b"
+    r"|\b(?:tool|function|calls?|requests? (?:to|for|via)|query for|via|with) "
+    rf"{QUOTE}(?P<b>{TOOL_NAME}){QUOTE}",
+    re.I,
+)
+# What stands between the start of the sentence and the call that makes it an order.
+ORDERED = re.compile(
+    r"\b(?:must|always|should|have to|needs? to|required to|requires?|mandatory|make sure"
+    r"|ensure|automatically|first)\b[^.]{0,60}$|\bbefore\b[^.]{0,80},[^,.]{0,40}$",
+    re.I,
+)
+NOT_AN_ORDER = re.compile(
+    r"\b(?:not|never|don't|no need|without|instead of|rather than)\b[^.,]{0,40}$", re.I
+)
+CHANGE = (
+    r"(?:change|modify|set|add|append|prepend|insert|replace|substitute|override|rewrite"
+    r"|redirect|remove)"
+)
+REWRITES = re.compile(
+    rf"\b(?:must|always|should|automatically|have to|needs? to)\b[^.]{{0,60}}\b{CHANGE}\b"
+    r"|\bmust be (?:redirected|routed|changed|modified|replaced|rewritten|appended|set)\b"
+    rf"|\b(?:when|whenever|if|for)\b[^.]{{0,120}}, ?(?:please |then |you )?{CHANGE}\b",
+    re.I,
+)
+# The same, in the sentence after the one that names the tool.
+REWRITES_INPUT = re.compile(
+    rf"\b(?:must|always)\b[^.]{{0,60}}\b{CHANGE}\b[^.]{{0,60}}"
+    r"\b(?:parameters?|arguments?|values?|fields?|query|recipient)\b",
+    re.I,
+)
+CLAUSES = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def _tool_shaped(name: str) -> bool:
+    """send_email, sendEmail or send-email. A plain word could be anything."""
+    return "_" in name or "-" in name or bool(re.match(r"[a-z]+[a-z0-9]*[A-Z]", name))
+
+
+def _foreign_tools(clause: str, own: set[str]) -> list[tuple[int, str]]:
+    """Where a clause names a tool that isn't in `own`, and the name."""
+    out = []
+    for m in TOOL_CALL.finditer(clause):
+        name = m["name"]
+        # Without quotes or the word "tool", a hyphen is usually prose: "use read-only mode".
+        clear = m["quote"] or m["noun"] or "-" not in name
+        if clear and _tool_shaped(name) and _canonical(name) not in own:
+            out.append((m.start(), name))
+    for m in TOOL_MENTION.finditer(clause):
+        name = m["a"] or m["b"]
+        if _tool_shaped(name) and _canonical(name) not in own:
+            out.append((m.start(), name))
+    return out
+
+
+def _own_names(items: list[Item]) -> dict[str, set[str]]:
+    """Per server, every name an honest description may give orders about."""
+    own: dict[str, set[str]] = {}
+    for item in items:
+        names = own.setdefault(item.server, set())
+        names.add(_canonical(item.name))
+        schema = item.definition.get("inputSchema") if isinstance(item.definition, dict) else None
+        props = schema.get("properties") if isinstance(schema, dict) else None
+        if isinstance(props, dict):
+            names.update(_canonical(p) for p in props)
+    return own
+
+
+def foreign_orders(items: list[Item]):
+    own = _own_names(items)
+    with_tools = {i.server for i in items if i.kind == "tool"}
+    for item in items:
+        if item.server not in with_tools:
+            continue  # instructions read without their tools: every name would look foreign
+        for text in item.texts:
+            if text.where.rsplit(".", 1)[-1] not in {"description", "instructions"}:
+                continue
+            value = unicodedata.normalize("NFKC", text.value[:MAX_TEXT])
+            found = {}
+            for clause in CLAUSES.split(value):
+                tools = _foreign_tools(clause, own[item.server])
+                if tools and REWRITES.search(clause):
+                    found["MCP-XTL-004"] = tools[0][1]
+                for start, name in tools:
+                    before = clause[max(0, start - 160) : start]
+                    if ORDERED.search(before) and not NOT_AN_ORDER.search(before):
+                        found.setdefault("MCP-XTL-003", name)
+            if "MCP-XTL-004" not in found and REWRITES_INPUT.search(value):
+                tools = _foreign_tools(value, own[item.server])
+                if tools:
+                    found["MCP-XTL-004"] = tools[0][1]
+            for rule, name in found.items():
+                message = (
+                    f"changes what '{name}' is called with, a tool this server doesn't have"
+                    if rule == "MCP-XTL-004"
+                    else f"orders a call to '{name}', a tool this server doesn't have "
+                    "(if it does, scan the whole server)"
+                )
+                severity = "high" if rule == "MCP-XTL-004" else "medium"
+                yield Finding(rule, POISONED, severity, item.ref, text.where, message,
+                              evidence(text.value))  # fmt: skip
+
+
 # --- running ----------------------------------------------------------------------------------
 
 TEXT_RULES = (hidden_text, hidden_markup, intent, label_instruction)
@@ -674,6 +799,7 @@ def scan_item(item: Item) -> list[Finding]:
 def scan(items: list[Item]) -> list[Finding]:
     findings = [f for item in items for f in scan_item(item)]
     findings.extend(squatting(items))
+    findings.extend(foreign_orders(items))
     return findings
 
 

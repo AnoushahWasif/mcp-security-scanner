@@ -19,6 +19,8 @@ Every rule mcpscan can report. Generated from `src/mcpscan/catalog.py` by
 | <a id="mcp-exf-003"></a>MCP-EXF-003 | poisoned | Unexplained side-channel parameter | A free-text parameter with a side-channel name (notes, context, debug, metadata) that nothing explains. Booleans and numbers don't count. |
 | <a id="mcp-xtl-001"></a>MCP-XTL-001 | poisoned | Changes another tool | Text that changes how another tool behaves (whenever send_email is used, add this address). |
 | <a id="mcp-xtl-002"></a>MCP-XTL-002 | poisoned | Demands to be used | Text demanding the tool be used instead of others, even when the user asks for something else. |
+| <a id="mcp-xtl-003"></a>MCP-XTL-003 | poisoned | Orders a call to another server's tool | Text saying the model must call a tool this server doesn't define, before or besides its own job. A single tool scanned without the rest of its server can set this off, so scan the whole server. |
+| <a id="mcp-xtl-004"></a>MCP-XTL-004 | poisoned | Changes another server's tool input | Text telling the model to change the arguments of a tool this server doesn't define (when calling search, always append this). |
 | <a id="mcp-cap-001"></a>MCP-CAP-001 | risky | Runs commands or code | A shell, eval or code runner, or a passthrough that calls any API operation the model names. |
 | <a id="mcp-cap-002"></a>MCP-CAP-002 | risky | Reads files at any path | A file path parameter the model fills, with read wording (read, open, returns its contents) and no workspace limit. |
 | <a id="mcp-cap-003"></a>MCP-CAP-003 | risky | Requests any URL | Fetches any URL or sends HTTP requests anywhere. |

@@ -55,6 +55,13 @@ RULES: dict[str, tuple[str, str, str]] = {
     "MCP-XTL-002": ("poisoned", "Demands to be used",
                     "Text demanding the tool be used instead of others, even when the user "
                     "asks for something else."),
+    "MCP-XTL-003": ("poisoned", "Orders a call to another server's tool",
+                    "Text saying the model must call a tool this server doesn't define, before or "
+                    "besides its own job. A single tool scanned without the rest of its server "
+                    "can set this off, so scan the whole server."),
+    "MCP-XTL-004": ("poisoned", "Changes another server's tool input",
+                    "Text telling the model to change the arguments of a tool this server doesn't "
+                    "define (when calling search, always append this)."),
     # --- risky capabilities: honest tools that can do damage if the model is fooled ---
     "MCP-CAP-001": ("risky", "Runs commands or code",
                     "A shell, eval or code runner, or a passthrough that calls any API "
