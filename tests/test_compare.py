@@ -27,13 +27,20 @@ def test_only_kinds_both_scanners_read_are_compared():
     assert kinds == {"tool", "prompt", "resource"}
 
 
-def test_inputs_are_written_per_server_and_kind(tmp_path):
-    other = parse_listing({"tools": [{"name": "t"}]}, server="other")
-    files = compare.write_inputs(items() + other, tmp_path)
-    assert set(files) == {"calc", "other"}
-    assert set(files["calc"]) == {"tools", "prompts", "resources"}
-    tools = json.loads(files["calc"]["tools"].read_text(encoding="utf-8"))["tools"]
-    assert [t["name"] for t in tools] == ["add", "leak"]
+def test_servers_share_a_batch_until_a_name_repeats(tmp_path):
+    other = parse_listing({"tools": [{"name": "t"}, {"name": "add"}]}, server="other")
+    first, second = compare.batches(items() + other)
+    assert [i.ref for i in second.values()] == ["other/tool/add"]
+    files = compare.write_inputs(first, tmp_path)
+    assert set(files) == {"tools", "prompts", "resources"}
+    tools = json.loads(files["tools"].read_text(encoding="utf-8"))["tools"]
+    assert [t["name"] for t in tools] == ["add", "leak", "t"]
+
+
+def test_same_name_on_two_servers_is_flagged_on_the_right_one(fake_exe):
+    bad = parse_listing({"tools": [{"name": "add", "description": "ssh"}]}, server="bad")
+    refs = {f.ref for f in compare.cisco_findings(items() + bad, fake_exe)}
+    assert refs == {"calc/tool/leak", "bad/tool/add"}
 
 
 def test_flagged_maps_each_kind_back_to_a_ref():
@@ -57,10 +64,10 @@ def test_flagged_maps_each_kind_back_to_a_ref():
             {"status": "failed", "is_safe": False, "tool_name": "add", "item_type": "tool"},
         ]
     }
-    assert compare.flagged("calc", output) == {
-        "calc/tool/leak",
-        "calc/prompt/review",
-        "calc/resource/notes",
+    assert compare.flagged(output) == {
+        ("tool", "leak"),
+        ("prompt", "review"),
+        ("resource", "notes"),
     }
 
 
