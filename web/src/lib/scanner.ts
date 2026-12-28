@@ -16,6 +16,7 @@ export type Report = {
   configured_servers: number;
   findings: Finding[];
   skipped: { reason: string }[];
+  unread: { what: string }[];
   errors: { error: string }[];
   verdict: string;
 };

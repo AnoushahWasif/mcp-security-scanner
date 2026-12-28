@@ -58,6 +58,7 @@ class Loaded:
     servers: list = field(default_factory=list)
     items: list = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    unread: list[str] = field(default_factory=list)  # text the source has but we can't know
     errors: list[str] = field(default_factory=list)
 
 
@@ -84,7 +85,12 @@ def load(path: Path) -> Loaded:
     loaded = Loaded()
     try:
         if not is_config_file(path):
-            loaded.items = load_items(path)
+            if path.suffix in SOURCE:
+                listing = SOURCE[path.suffix](path)
+                loaded.unread = listing.get("unread", [])
+                loaded.items = collect.parse_listing(listing, server=path.parent.name)
+            else:
+                loaded.items = collect.load_listing(path)
             return loaded
         loaded.is_config = True
         data = configs.read_object(path)
@@ -163,13 +169,7 @@ def inventory(paths: list[Path]) -> dict:
     return report
 
 
-def load_items(path: Path) -> list:
-    """A listing (JSON), or Python, TypeScript or JavaScript server source."""
-    if path.suffix in SOURCE:
-        return collect.parse_listing(SOURCE[path.suffix](path), server=path.parent.name)
-    return collect.load_listing(path)
-
-
+MAX_NAMED = 5  # unread texts named per file before "and N more"
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
@@ -188,7 +188,7 @@ def scan(
     judge_spec: str | None = None,
     lock_path: Path | None = None,
 ) -> dict:
-    items, servers, skipped, errors = [], [], [], []
+    items, servers, skipped, unread, errors = [], [], [], [], []
     origin: dict[str, str] = {}  # finding ref -> the file it came from, for SARIF locations
     for path in paths:
         loaded = load(path)
@@ -197,6 +197,7 @@ def scan(
         origin.update({f"{s.source}/config/{s.name}": str(path) for s in loaded.servers})
         origin.update({i.ref: str(path) for i in loaded.items})
         skipped += [{"file": str(path), "reason": r} for r in loaded.skipped]
+        unread += [{"file": str(path), "what": w} for w in loaded.unread]
         errors += [{"file": str(path), "error": e} for e in loaded.errors]
     findings = rules.scan(items) + hygiene.check(servers)
     if lock_path is not None:
@@ -219,6 +220,7 @@ def scan(
         # A removed item has no file left to point at, so it points at the lock.
         "findings": [{**f.__dict__, "file": origin.get(f.ref, str(lock_path))} for f in findings],
         "skipped": skipped,
+        "unread": unread,
         "errors": errors,
         "judge_failed": judge_failed,
     }
@@ -239,6 +241,11 @@ def verdict(report: dict) -> str:
         return "FIX FIRST: the config has a high-severity problem"
     if report["findings"] or report["judge_failed"]:
         return "REVIEW: nothing that fails the run, but read the lines above"
+    if report["unread"]:
+        return (
+            "PARTLY READ: nothing found in the rest, but some text isn't in the source. "
+            "Scan what `mcpscan capture` saves to check all of it"
+        )
     if not report["items"] and not report["configured_servers"]:
         return "NOTHING SCANNED: no definitions or servers in the input"
     return "NOTHING FOUND: no known pattern matched, which isn't proof it's safe"
@@ -250,6 +257,12 @@ def print_text(report: dict) -> None:
         print(f"       {f['message']}" + (f": {f['evidence']}" if f["evidence"] else ""))
     for s in report["skipped"]:
         print(f"NOTE   {s['file']}: {s['reason']}")
+    by_file: dict[str, list[str]] = {}
+    for u in report["unread"]:
+        by_file.setdefault(u["file"], []).append(u["what"])
+    for file, missing in by_file.items():
+        more = f" and {len(missing) - MAX_NAMED} more" if len(missing) > MAX_NAMED else ""
+        print(f"NOTE   {file}: couldn't read {'; '.join(missing[:MAX_NAMED])}{more}")
     for e in report["errors"]:
         print(f"ERROR  {e['file']}: {e['error']}")
     counts = {}

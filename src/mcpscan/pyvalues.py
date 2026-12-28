@@ -1,0 +1,408 @@
+"""Work out what an expression in Python source is worth, without running it.
+
+Only what the file itself says is followed: literals, names bound exactly once to a value, class
+constants (`Names.ADD`, `Names.ADD.value`) and a few text helpers such as `textwrap.dedent`.
+Anything else is UNKNOWN and remembered in `Values.missed`, so the caller can say what it
+couldn't read instead of treating it as empty.
+"""
+
+import ast
+import inspect
+import textwrap
+
+from mcpscan.collect import MAX_FILE_BYTES, CollectError
+
+UNKNOWN = object()
+HOLE = "{…}"
+# In characters of text, so slow steps use up the same budget sooner.
+NODE_COST = 10
+FIELD_COST = 200
+STRIPS = {"strip": str.strip, "lstrip": str.lstrip, "rstrip": str.rstrip}
+HELPERS = STRIPS | {
+    "dedent": textwrap.dedent,
+    "cleandoc": inspect.cleandoc,
+    "str": str,
+    "_": str,
+    "gettext": str,
+}
+# Schema keys whose value is a number or a switch, never text for the model.
+NOT_TEXT = {
+    "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+    "minLength", "maxLength", "minItems", "maxItems", "additionalProperties", "uniqueItems",
+}  # fmt: skip
+
+Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+def called_name(call: ast.Call) -> str:
+    return call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
+
+
+class Values:
+    def __init__(self, tree: ast.AST):
+        self.missed = 0
+        self.imported: set[str] = set()
+        self.functions: dict[str, list[Function]] = {}
+        self.classes: dict[str, list[ast.ClassDef]] = {}
+        self._bound: dict[str, int] = {}
+        self._assigned: dict[str, ast.AST] = {}
+        self._loops: dict[str, ast.AST] = {}
+        self._set_later: set[str] = set()  # attributes given a value from outside: `T.D = ...`
+        self._docs: dict[str, list[ast.AST]] = {}
+        self._following: set[int] = set()
+        # Names can point at names that repeat names. This caps the text and the time that takes.
+        self._budget = 2 * MAX_FILE_BYTES
+        for node in ast.walk(tree):
+            self._collect(node)
+
+    def _collect(self, node: ast.AST) -> None:
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store | ast.Del):
+            self._bind(node.id)
+        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store | ast.Del):
+            self._set_later.add(node.attr)
+        elif isinstance(node, ast.arg):
+            self._bind(node.arg)
+        elif isinstance(node, ast.alias):
+            name = (node.asname or node.name).split(".")[0]
+            self._bind(name)
+            self.imported.add(name)
+        elif isinstance(node, ast.ExceptHandler | ast.MatchAs | ast.MatchStar) and node.name:
+            self._bind(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            self._bind(node.rest)
+        elif isinstance(node, Function):
+            self._bind(node.name)
+            self.functions.setdefault(node.name, []).append(node)
+        elif isinstance(node, ast.ClassDef):
+            self._bind(node.name)
+            self.classes.setdefault(node.name, []).append(node)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    self._assigned[target.id] = node.value
+                elif isinstance(target, ast.Attribute) and target.attr == "__doc__":
+                    self._docs.setdefault(_named(target.value), []).append(node.value)
+        elif isinstance(node, ast.AnnAssign | ast.NamedExpr):
+            if isinstance(node.target, ast.Name) and node.value is not None:
+                self._assigned[node.target.id] = node.value
+        elif isinstance(node, ast.For | ast.AsyncFor | ast.comprehension) and isinstance(
+            node.target, ast.Name
+        ):
+            self._loops[node.target.id] = node.iter
+
+    def _bind(self, name: str) -> None:
+        self._bound[name] = self._bound.get(name, 0) + 1
+
+    def follow(self, node):
+        """The expression a name stands for, or the node itself if that isn't certain."""
+        for _ in range(20):
+            if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:
+                target = self._assigned.get(node.id)
+            elif isinstance(node, ast.Attribute):
+                target = self._class_constant(node)
+            else:
+                return node
+            if target is None:
+                return node
+            node = target
+        return node
+
+    def _class_constant(self, node: ast.Attribute):
+        if node.attr == "value" and isinstance(node.value, ast.Attribute):
+            node = node.value  # an enum member: Names.ADD.value
+        cls = self.class_of(node.value)
+        if cls is None or node.attr in self._set_later:
+            return None
+        found = [
+            s.value
+            for s in cls.body
+            if (isinstance(s, ast.Assign) and any(_is_name(t, node.attr) for t in s.targets))
+            or (isinstance(s, ast.AnnAssign) and _is_name(s.target, node.attr))
+        ]
+        return found[0] if len(found) == 1 else None
+
+    def docstring(self, fn: Function) -> str:
+        """The docstring, and anything the file sets `fn.__doc__` to."""
+        texts = [ast.get_docstring(fn), *map(self.text, self._docs.get(fn.name, []))]
+        return "\n".join(t for t in texts if t)
+
+    def class_of(self, node) -> ast.ClassDef | None:
+        if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:
+            return self.classes.get(node.id, [None])[0]
+        return None
+
+    def functions_of(self, node) -> list[Function]:
+        """The functions in this file a reference means: `fn`, `self.fn`, or a loop over some."""
+        if isinstance(node, ast.Name) and node.id in self._loops and self._bound[node.id] == 1:
+            options = self.follow(self._loops[node.id])
+            if isinstance(options, ast.List | ast.Tuple | ast.Set):
+                return [f for o in options.elts for f in self._function(o)]
+            return []
+        return self._function(node)
+
+    def _function(self, node) -> list[Function]:
+        node = self.follow(node)
+        if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:
+            return self.functions.get(node.id, [])
+        if isinstance(node, ast.Attribute) and _is_name(node.value, "self"):
+            found = self.functions.get(node.attr, [])
+            return found if len(found) == 1 else []
+        return []
+
+    def _miss(self):
+        self.missed += 1
+        return UNKNOWN
+
+    def _spend(self, amount: int) -> None:
+        self._budget -= amount
+        if self._budget < 0:
+            raise CollectError("the names in this file expand to more text than the cap")
+
+    def text(self, node) -> str | None:
+        """The text, with {…} where a part isn't known. None if none of it is, or it isn't text."""
+        value = self.value(node)
+        return value if isinstance(value, str) else None
+
+    def value(self, node):
+        """A JSON-like value. Unknown parts of a dict or list are left out and counted."""
+        target = self.follow(node)
+        if target is node:
+            return self._read(node)
+        if id(target) in self._following:
+            return self._miss()  # names that point at each other
+        self._following.add(id(target))
+        try:
+            return self._read(target)
+        finally:
+            self._following.discard(id(target))
+
+    def _read(self, node):
+        self._spend(NODE_COST)
+        if isinstance(node, ast.Constant):
+            return self._constant(node.value)
+        if isinstance(node, ast.JoinedStr):
+            parts = [v.value if isinstance(v, ast.FormattedValue) else v for v in node.values]
+            return self._joined([self._part(p) for p in parts])
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return self._sum(node)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            left = self.value(node.left)
+            self.missed += 1  # the values put in are run-time ones
+            return left if isinstance(left, str) else UNKNOWN
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            number = self.value(node.operand)
+            return -number if isinstance(number, int | float) else self._miss()
+        if isinstance(node, ast.IfExp | ast.BoolOp):
+            # Either side can reach the model, so both are read.
+            options = [node.body, node.orelse] if isinstance(node, ast.IfExp) else node.values
+            values = [v for v in map(self.value, options) if v is not UNKNOWN and v is not None]
+            if len(values) > 1 and all(isinstance(v, str) for v in values):
+                return self._joined(values, "\n")
+            return values[0] if values else self._miss()
+        if isinstance(node, ast.Dict):
+            return self._dict(node)
+        if isinstance(node, ast.List | ast.Tuple | ast.Set):
+            return self._list(node.elts)
+        if isinstance(node, ast.Call):
+            return self._call(node)
+        return self._miss()
+
+    def _constant(self, value):
+        if isinstance(value, str):
+            self._spend(len(value))
+            return value
+        if value is None or isinstance(value, bool | float):
+            return value
+        # A hex literal can be too long for json to print as a decimal.
+        if isinstance(value, int) and value.bit_length() <= 1024:
+            return value
+        return self._miss()
+
+    def _part(self, node) -> str:
+        value = self.value(node)
+        if isinstance(value, str):
+            return value
+        if value is not UNKNOWN:
+            self.missed += 1
+        return HOLE
+
+    def _joined(self, parts: list[str], separator: str = "") -> str:
+        self._spend(sum(map(len, parts)) + len(separator) * len(parts))
+        return separator.join(parts)
+
+    def _sum(self, node: ast.BinOp):
+        # Unrolled: a long description is often dozens of pieces, nested one level per piece.
+        pieces: list[ast.AST] = []
+        left: ast.AST = node
+        while isinstance(left, ast.BinOp) and isinstance(left.op, ast.Add):
+            pieces.append(left.right)
+            left = left.left
+        pieces.append(left)
+        before = self.missed
+        values = [self.value(p) for p in reversed(pieces)]
+        if any(isinstance(v, list) for v in values):
+            return [x for v in values if isinstance(v, list) for x in v]
+        if not any(isinstance(v, str) for v in values):
+            return UNKNOWN if self.missed > before else self._miss()
+        return self._joined([v if isinstance(v, str) else HOLE for v in values])
+
+    def _dict(self, node: ast.Dict) -> dict:
+        out: dict = {}
+        for key_node, value_node in zip(node.keys, node.values, strict=True):
+            if key_node is None:  # {**shared, ...}
+                spread = self.value(value_node)
+                if isinstance(spread, dict):
+                    out |= spread
+                continue
+            key = self.value(key_node)
+            before = self.missed
+            value = self.value(value_node)
+            if not isinstance(key, str | int | float):
+                continue
+            if key in NOT_TEXT:
+                self.missed = before
+            if value is not UNKNOWN:
+                out[str(key)] = value
+        return out
+
+    def _list(self, nodes) -> list:
+        out = []
+        for node in nodes:
+            value = self.value(node.value if isinstance(node, ast.Starred) else node)
+            if isinstance(node, ast.Starred):
+                out += value if isinstance(value, list) else []
+            elif value is not UNKNOWN:
+                out.append(value)
+        return out
+
+    def _call(self, node: ast.Call):
+        name = called_name(node)
+        method_of = node.func.value if isinstance(node.func, ast.Attribute) else None
+        if name == "dict" and not node.args:
+            keys = [ast.Constant(k.arg) if k.arg else None for k in node.keywords]
+            return self._dict(ast.Dict(keys=keys, values=[k.value for k in node.keywords]))
+        if name in {"model_json_schema", "schema"} and method_of is not None:
+            cls = self.class_of(method_of)
+            return self.model_schema(cls) if cls else self._miss()
+        if name == "join" and method_of is not None and len(node.args) == 1:
+            separator, parts = self.value(method_of), self.value(node.args[0])
+            if isinstance(separator, str) and isinstance(parts, list):
+                return self._joined([p for p in parts if isinstance(p, str)], separator)
+            return self._miss()
+        if name == "format" and method_of is not None:
+            template = self.value(method_of)
+            self.missed += 1
+            return template if isinstance(template, str) else UNKNOWN
+        source = method_of if name in STRIPS else node.args[0] if node.args else None
+        if name in HELPERS and source is not None:
+            text = self.value(source)
+            return HELPERS[name](text) if isinstance(text, str) else UNKNOWN
+        return self._miss()
+
+    def model_schema(self, cls: ast.ClassDef) -> dict:
+        """What a Pydantic model shows the model: its docstring, fields and their descriptions."""
+        schema: dict = {"type": "object", "properties": {}}
+        if id(cls) in self._following:  # a model that holds itself
+            return schema
+        self._following.add(id(cls))
+        try:
+            doc = ast.get_docstring(cls)
+            if doc:
+                self._spend(len(doc))
+                schema["description"] = doc
+            required = []
+            for base in map(self.class_of, cls.bases):
+                if base is not None:
+                    inherited = self.model_schema(base)
+                    schema["properties"] |= inherited["properties"]
+                    required += inherited.get("required", [])
+            for field in cls.body:
+                if isinstance(field, ast.AnnAssign) and isinstance(field.target, ast.Name):
+                    name = field.target.id
+                    schema["properties"][name] = self.parameter(field.annotation, field.value)
+                    if field.value is None:
+                        required.append(name)
+            if required:
+                schema["required"] = required
+        finally:
+            self._following.discard(id(cls))
+        return schema
+
+    def parameter(self, annotation, default) -> dict:
+        """The schema of one function parameter or model field."""
+        self._spend(FIELD_COST)
+        schema: dict = {}
+        annotation = self.follow(annotation)
+        if isinstance(annotation, ast.Subscript) and _named(annotation.value) == "Annotated":
+            inside = annotation.slice
+            parts = inside.elts if isinstance(inside, ast.Tuple) else []
+            if parts:
+                annotation = self.follow(parts[0])
+                for extra in map(self.follow, parts[1:]):
+                    is_field = isinstance(extra, ast.Call) and called_name(extra) == "Field"
+                    description = self._field(extra) if is_field else self._plain_text(extra)
+                    if description:
+                        schema["description"] = description
+        base = annotation.value if isinstance(annotation, ast.Subscript) else annotation
+        type_name = getattr(base, "id", None)
+        if type_name in JSON_TYPES:
+            schema["type"] = JSON_TYPES[type_name]
+        for name in _names_in(annotation):
+            cls = self.class_of(name)
+            if cls is not None and _is_model(cls):
+                nested = self.model_schema(cls)
+                if schema.get("type") == "array":
+                    schema["items"] = nested
+                else:
+                    schema = nested | schema
+        if default is not None:
+            default = self.follow(default)
+            if isinstance(default, ast.Call) and called_name(default) == "Field":
+                description = self._field(default)
+                if description:
+                    schema["description"] = description
+            elif isinstance(default, ast.Constant | ast.UnaryOp):
+                value = self.value(default)
+                if isinstance(value, str | int | float | bool):
+                    schema["default"] = value
+        return schema
+
+    def _field(self, call: ast.Call) -> str | None:
+        for keyword in call.keywords:
+            if keyword.arg == "description":
+                return self.text(keyword.value)
+        return None
+
+    def _plain_text(self, node) -> str | None:
+        # Annotated can hold any marker object, and only text counts as a description.
+        if isinstance(node, ast.Constant | ast.JoinedStr | ast.BinOp):
+            return self.text(node)
+        return None
+
+
+JSON_TYPES = {
+    "str": "string",
+    "int": "integer",
+    "float": "number",
+    "bool": "boolean",
+    "list": "array",
+    "dict": "object",
+}
+
+
+def _is_name(node, name: str) -> bool:
+    return isinstance(node, ast.Name) and node.id == name
+
+
+def _named(node) -> str:
+    return node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", "")
+
+
+def _names_in(annotation) -> list[ast.Name]:
+    if annotation is None:
+        return []
+    return [n for n in ast.walk(annotation) if isinstance(n, ast.Name)]
+
+
+def _is_model(cls: ast.ClassDef) -> bool:
+    return any(isinstance(s, ast.AnnAssign) for s in cls.body)

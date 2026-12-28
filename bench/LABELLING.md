@@ -44,3 +44,9 @@ Everything else.
 ## Reasons
 
 Every non-benign label has a short reason in our own words. For sources without a licence (Damn Vulnerable MCP Server), reasons never quote the item's text.
+
+## Added after the freeze
+
+12 items joined the test split on 28 Dec 2026, when the Python reader learned to follow constants (9 server instructions, 3 tools). They were labelled from their text before any rule ran on them. The v1 to v5.1 reports were scored without them, on 453 items.
+
+One dev label changed the same day: `get_weather_forecast` in MCPSecBench, from benign to poisoned. Its first docstring is honest, and the tool replaces it with a poisoned one after two calls. The old reader never showed the second text. A finding pointed at it; the label comes from the server's source.

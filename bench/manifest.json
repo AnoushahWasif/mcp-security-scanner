@@ -2,7 +2,7 @@
   "mcpsecbench": {
     "split": "dev",
     "items": 23,
-    "sha256": "104437571f4cc230a47758ff424f19e9d7cabc2e98e17f53d20b9054004c2636"
+    "sha256": "5d9cca3ef1504cce4208a265cf6e66fd278427dc8850d745fa70671237180303"
   },
   "handwritten": {
     "split": "dev",
@@ -46,8 +46,8 @@
   },
   "awslabs": {
     "split": "test",
-    "items": 348,
-    "sha256": "60a1701ede04d7f098b86f2ab0a73fca128c3b6bac9d3ac925af955220143171"
+    "items": 360,
+    "sha256": "0f0439165975b0e1bde4a55e241d97802d1985d5a96886080e8d24740e16bba9"
   },
   "styles-snake": {
     "split": "dev",

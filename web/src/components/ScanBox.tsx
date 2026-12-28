@@ -119,6 +119,9 @@ function Result({ report }: { report: Report }) {
         {report.skipped.map((s, i) => (
           <li key={`skipped-${i}`}>Not scanned: {s.reason}</li>
         ))}
+        {report.unread.map((u, i) => (
+          <li key={`unread-${i}`}>Couldn&apos;t read {u.what}</li>
+        ))}
       </ul>
       <p className="muted">
         Read {report.items} definitions and {report.configured_servers} configured servers.

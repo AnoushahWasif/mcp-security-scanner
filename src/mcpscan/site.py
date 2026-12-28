@@ -83,6 +83,9 @@ def layers(reports: Path) -> list[dict]:
                 "rules v4 (after seeing test)": "test-rules-v4-after-seeing.json",
                 "rules v5 (after seeing test)": "test-rules-v5-after-seeing.json",
                 "rules v5.1 (after seeing test)": "test-rules-v5.1-after-seeing.json",
+                "rules v5.1, constants read (after seeing test)": (
+                    "test-rules-v5.1-following-names-after-seeing.json"
+                ),
             },
         ),
         (

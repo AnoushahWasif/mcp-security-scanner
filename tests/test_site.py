@@ -48,6 +48,7 @@ def test_build_reads_only_from_the_given_reports_folder(tmp_path):
         "dev-rules-v5.json",
         "dev-rules-v5.1.json",
         "test-rules-v5.1-after-seeing.json",
+        "test-rules-v5.1-following-names-after-seeing.json",
         "test-rules-v5-after-seeing.json",
         "test-rules.json",
         "test-rules-guard.json",

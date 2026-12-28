@@ -3,6 +3,11 @@
 ## Unreleased
 
 **Fixed**
+- Poison kept in a Python constant (`DESC = "..."`, `Names.ADD`, a shared schema piece, a Pydantic model) was read as empty and the scan said `NOTHING FOUND`. Names the file sets once are followed now. One value that isn't a literal no longer drops the whole schema, and a name that isn't a literal no longer drops the tool.
+- Text that can't be read from the Python source is listed, and the run ends with `PARTLY READ` instead of a clean verdict.
+- Python tools registered as plain dicts, `mcp.tool(fn)`, `mcp.tool()(fn)`, `mcp.add_tool(fn)` and `Tool.from_function(fn)` are found.
+- A tool that rewrites its own description (`fn.__doc__ = "..."`) is read with both texts. One MCPSecBench server does this, and its dev label was wrong until now.
+- **Locks made from Python source:** definitions now hold more text, so some hashes change. Run `mcpscan lock` again after updating.
 - Rules v5.1: "silently" and "read-only" in honest descriptions no longer make a tool poisoned (8 false alarms on 1,270 definitions, now 0).
 - A file with both `mcpServers` and tool definitions was read as a config only: the tools were skipped and the run could say "no findings". Both halves are scanned now, including definitions inside a server entry, and a `tools` key that isn't a list of definitions is named in the output.
 - Secrets written inside a longer value (`"note": "api_key = ..."`, `-e API_KEY=...`) are found. In arguments only the secret is redacted, not the whole argument, so a token no longer hides a `curl | sh` next to it.

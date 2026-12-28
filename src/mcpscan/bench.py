@@ -148,7 +148,9 @@ def check_manifest(manifest: dict, expected: dict) -> list[str]:
 
 # What decides what the rules find: change any of these and the test score no longer measures
 # the rules that were frozen before the test split was labelled.
-RULES_FILES = ("src/mcpscan/rules.py", "src/mcpscan/collect.py", "src/mcpscan/extract.py")
+RULES_FILES = tuple(
+    f"src/mcpscan/{name}.py" for name in ("rules", "collect", "extract", "pyvalues")
+)
 RULES_FREEZE = BENCH / "rules-freeze.json"
 
 

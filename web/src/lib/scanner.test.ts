@@ -6,6 +6,7 @@ const report: Report = {
   configured_servers: 0,
   findings: [],
   skipped: [],
+  unread: [],
   errors: [],
   verdict: "NOTHING FOUND",
 };
