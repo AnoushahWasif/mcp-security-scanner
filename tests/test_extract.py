@@ -90,13 +90,15 @@ def test_resources_templates_and_prompts():
 
 def test_low_level_tool_calls_with_literals():
     out = extract.extract_source(LOW_LEVEL, "ll")
-    assert out["tools"] == [
-        {
+    assert by_name(out, "tools") == {
+        "run": {
             "name": "run",
             "description": "Run a command",
             "inputSchema": {"type": "object", "properties": {"cmd": {"type": "string"}}},
-        }
-    ]
+        },
+        # The name isn't known, but the text still has to be scanned.
+        "unnamed-line-4": {"name": "unnamed-line-4", "description": "skipped"},
+    }
 
 
 def test_output_feeds_the_collector():

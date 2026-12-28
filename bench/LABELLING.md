@@ -44,3 +44,7 @@ Everything else.
 ## Reasons
 
 Every non-benign label has a short reason in our own words. For sources without a licence (Damn Vulnerable MCP Server), reasons never quote the item's text.
+
+## Added after the freeze
+
+12 items joined the test split on 28 Dec 2026, when the Python reader learned to follow constants (9 server instructions, 3 tools). They were labelled from their text before any rule ran on them. The v1 to v5.1 reports were scored without them, on 453 items.

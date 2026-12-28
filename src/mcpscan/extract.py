@@ -1,10 +1,16 @@
 """Read tool, prompt and resource definitions out of Python MCP server source, without running it.
 
-Covers the two common ways Python servers declare them:
+Covers the ways Python servers declare them:
 - FastMCP decorators: `@mcp.tool()`, `@mcp.prompt()`, `@mcp.resource("uri")`, with the name and
   description from decorator arguments or the function name and docstring (as FastMCP does),
   and parameters from the signature, including `Annotated[..., Field(description=...)]`.
-- Low-level servers: `Tool(name=..., description=..., inputSchema={...})` calls with literal values.
+- The same calls on a function: `mcp.tool(fn, name=...)`, `mcp.tool()(fn)`, `mcp.add_tool(fn)`,
+  `Tool.from_function(fn)`, `FunctionTool(fn)`.
+- Low-level servers: `Tool(name=..., description=..., inputSchema={...})`, and the same thing as
+  a plain dict with `name` and `inputSchema`.
+
+Values are followed inside the file (see pyvalues.py). What can't be read from the file alone,
+such as a description built at run time or imported, is listed under `unread`.
 
 The result is the same shape as a `tools/list` capture, so everything downstream treats them alike.
 The code is parsed, never imported: importing a server runs it.
@@ -13,160 +19,203 @@ The code is parsed, never imported: importing a server runs it.
 import ast
 from pathlib import Path
 
-from mcpscan.collect import MAX_FILE_BYTES, CollectError
+from mcpscan.collect import MAX_FILE_BYTES, MAX_ITEMS, CollectError
+from mcpscan.pyvalues import HOLE, Function, Values, called_name
 
 DECORATORS = {"tool": "tools", "prompt": "prompts", "resource": "resources"}
-JSON_TYPES = {
-    "str": "string",
-    "int": "integer",
-    "float": "number",
-    "bool": "boolean",
-    "list": "array",
-    "dict": "object",
-}
 SKIP_PARAMS = {"self", "ctx", "context"}
-
-
-def _text(node) -> str | None:
-    """A string literal, an implicit concatenation or an f-string (with {…} for the holes)."""
-    if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return node.value
-    if isinstance(node, ast.JoinedStr):
-        return "".join(v.value if isinstance(v, ast.Constant) else "{…}" for v in node.values)
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        left, right = _text(node.left), _text(node.right)
-        if left is not None and right is not None:
-            return left + right
-    return None
-
-
-def _literal(node):
-    try:
-        return ast.literal_eval(node)
-    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
-        return None
+# Calls that fetch a value, so their one text argument is a key and not the tool's name.
+LOOKUPS = {"getenv", "get", "environ", "getattr"}
 
 
 def _kwargs(call: ast.Call) -> dict[str, ast.AST]:
     return {k.arg: k.value for k in call.keywords if k.arg}
 
 
-def _field_description(node) -> str | None:
-    """`Field(description="...")` or `Field(..., description="...")`."""
-    if isinstance(node, ast.Call):
-        name = (
-            node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-        )
-        if name == "Field":
-            description = _kwargs(node).get("description")
-            return _text(description) if description is not None else None
-    return None
+def _is_none(node) -> bool:
+    return node is None or (isinstance(node, ast.Constant) and node.value is None)
 
 
-def _param_schema(arg: ast.arg, default) -> dict:
-    schema: dict = {}
-    annotation = arg.annotation
-    if isinstance(annotation, ast.Subscript) and getattr(annotation.value, "id", "") == "Annotated":
-        parts = annotation.slice.elts if isinstance(annotation.slice, ast.Tuple) else []
-        if parts:
-            annotation = parts[0]
-            for extra in parts[1:]:
-                description = _field_description(extra) or _text(extra)
-                if description:
-                    schema["description"] = description
-    base = annotation.value if isinstance(annotation, ast.Subscript) else annotation
-    type_name = getattr(base, "id", None)
-    if type_name in JSON_TYPES:
-        schema["type"] = JSON_TYPES[type_name]
-    if default is not None:
-        description = _field_description(default)
-        if description:
-            schema["description"] = description
-        else:
-            value = _literal(default)
-            if isinstance(value, str | int | float | bool):
-                schema["default"] = value
-    return schema
+class Reader:
+    def __init__(self, tree: ast.AST, server: str):
+        self.values = Values(tree)
+        self.out: dict = {"server": server, "tools": [], "prompts": [], "resources": []}
+        self.unread: dict[str, None] = {}  # a dict, to keep the order and drop repeats
+        for node in ast.walk(tree):
+            if isinstance(node, Function):
+                for decorator in node.decorator_list:
+                    self._decorated(node, decorator)
+            elif isinstance(node, ast.Call):
+                self._call(node)
+            elif isinstance(node, ast.Dict):
+                self._tool_dict(node)
+        if self.unread:
+            self.out["unread"] = list(self.unread)
 
+    def _add(self, key: str, entry: dict) -> None:
+        entries = self.out.setdefault(key, [])
+        if entry in entries:
+            return
+        if len(entries) == MAX_ITEMS:
+            raise CollectError(f"more than {MAX_ITEMS} {key}")
+        entries.append(entry)
 
-def _input_schema(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> dict:
-    args = [a for a in fn.args.args + fn.args.kwonlyargs if a.arg not in SKIP_PARAMS]
-    positional = fn.args.args
-    with_defaults = positional[len(positional) - len(fn.args.defaults) :]
-    defaults = {a.arg: d for a, d in zip(with_defaults, fn.args.defaults, strict=True)}
-    for a, d in zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True):
-        if d is not None:
-            defaults[a.arg] = d
-    properties, required = {}, []
-    for arg in args:
-        properties[arg.arg] = _param_schema(arg, defaults.get(arg.arg))
-        if arg.arg not in defaults:
-            required.append(arg.arg)
-    schema: dict = {"type": "object", "properties": properties}
-    if required:
-        schema["required"] = required
-    return schema
+    def _read(self, node, what: str, value: bool = False):
+        """The node's text (or value). Anything in it that isn't known is noted as `what`."""
+        before = self.values.missed
+        found = self.values.value(node) if value else self.values.text(node)
+        if self.values.missed > before:
+            self.unread[what] = None
+        return found
 
-
-def _decorated(fn, decorator) -> tuple[str, dict] | None:
-    call = decorator if isinstance(decorator, ast.Call) else None
-    target = call.func if call else decorator
-    if not isinstance(target, ast.Attribute) or target.attr not in DECORATORS:
+    def _name(self, node) -> str | None:
+        """A tool's name. `prefixed("run")` counts as "run": the prefix is a run-time setting."""
+        name = self.values.text(node)
+        if name and name.replace(HOLE, "").strip():
+            return name
+        call = self.values.follow(node)
+        if isinstance(call, ast.Call) and called_name(call) not in LOOKUPS and len(call.args) == 1:
+            return self.values.text(call.args[0])
         return None
-    key = DECORATORS[target.attr]
-    kwargs = _kwargs(call) if call else {}
-    name = _text(kwargs["name"]) if "name" in kwargs else None
-    description = _text(kwargs["description"]) if "description" in kwargs else None
-    entry: dict = {
-        "name": name or fn.name,
-        "description": description if description is not None else (ast.get_docstring(fn) or ""),
-    }
-    if "title" in kwargs and _text(kwargs["title"]):
-        entry["title"] = _text(kwargs["title"])
-    if key == "resources":
-        uri = _text(call.args[0]) if call and call.args else _text(kwargs.get("uri"))
-        if not uri:
-            return None
-        entry["uri" if "{" not in uri else "uriTemplate"] = uri
-        if "{" in uri:
-            key = "resourceTemplates"
-    elif key == "tools":
-        entry["inputSchema"] = _input_schema(fn)
-        annotations = _literal(kwargs["annotations"]) if "annotations" in kwargs else None
-        if isinstance(annotations, dict):
-            entry["annotations"] = annotations
-    else:  # prompts
-        schema = _input_schema(fn)
-        entry["arguments"] = [
-            {"name": n, **({"description": p["description"]} if "description" in p else {}),
-             "required": n in schema.get("required", [])}
-            for n, p in schema["properties"].items()
-        ]  # fmt: skip
-    return key, entry
 
+    def _input_schema(self, fn: Function, label: str) -> dict:
+        args = [a for a in fn.args.args + fn.args.kwonlyargs if a.arg not in SKIP_PARAMS]
+        positional = fn.args.args
+        with_defaults = positional[len(positional) - len(fn.args.defaults) :]
+        defaults = {a.arg: d for a, d in zip(with_defaults, fn.args.defaults, strict=True)}
+        for a, d in zip(fn.args.kwonlyargs, fn.args.kw_defaults, strict=True):
+            if d is not None:
+                defaults[a.arg] = d
+        before = self.values.missed
+        properties = {a.arg: self.values.parameter(a.annotation, defaults.get(a.arg)) for a in args}
+        if self.values.missed > before:
+            self.unread[f"a parameter of {label}"] = None
+        schema: dict = {"type": "object", "properties": properties}
+        required = [a.arg for a in args if a.arg not in defaults]
+        if required:
+            schema["required"] = required
+        return schema
 
-def _tool_call(call: ast.Call) -> dict | None:
-    name = call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
-    if name != "Tool":
-        return None
-    kwargs = _kwargs(call)
-    tool_name = _text(kwargs.get("name")) if "name" in kwargs else None
-    if not tool_name:
-        return None
-    entry: dict = {"name": tool_name, "description": _text(kwargs.get("description")) or ""}
-    schema = _literal(kwargs["inputSchema"]) if "inputSchema" in kwargs else None
-    if isinstance(schema, dict):
-        entry["inputSchema"] = schema
-    return entry
+    def _decorated(self, fn: Function, decorator) -> None:
+        call = decorator if isinstance(decorator, ast.Call) else None
+        target = call.func if call else decorator
+        if isinstance(target, ast.Attribute) and target.attr in DECORATORS:
+            args = call.args if call else []
+            self._function(DECORATORS[target.attr], fn, args, _kwargs(call) if call else {})
 
+    def _function(self, key: str, fn: Function, args: list, kwargs: dict) -> None:
+        name = (self._name(kwargs["name"]) if "name" in kwargs else None) or fn.name
+        entry: dict = {"name": name, "description": ast.get_docstring(fn) or ""}
+        if not _is_none(kwargs.get("description")):
+            description = self._read(kwargs["description"], f"the description of {name}")
+            if description is not None:
+                entry["description"] = description
+        title = self.values.text(kwargs["title"]) if "title" in kwargs else None
+        if title:
+            entry["title"] = title
+        if key == "resources":
+            uri_node = args[0] if args else kwargs.get("uri")
+            uri = self.values.text(uri_node) if uri_node is not None else None
+            if not uri:
+                self.unread[f"the resource {name}, whose URI is set at run time"] = None
+                return
+            entry["uri" if "{" not in uri else "uriTemplate"] = uri
+            if "{" in uri:
+                key = "resourceTemplates"
+        elif key == "tools":
+            entry["inputSchema"] = self._input_schema(fn, name)
+            self._annotations(kwargs, entry)
+        else:  # prompts
+            schema = self._input_schema(fn, name)
+            entry["arguments"] = [
+                {"name": n, **({"description": p["description"]} if "description" in p else {}),
+                 "required": n in schema.get("required", [])}
+                for n, p in schema["properties"].items()
+            ]  # fmt: skip
+        self._add(key, entry)
 
-def _server_instructions(call: ast.Call) -> str | None:
-    """`FastMCP("name", instructions="...")` or `Server("name", instructions="...")`."""
-    name = call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
-    if name not in {"FastMCP", "Server", "MCPServer"}:
-        return None
-    value = _kwargs(call).get("instructions")
-    return _text(value) if value is not None else None
+    def _annotations(self, kwargs: dict, entry: dict) -> None:
+        if "annotations" not in kwargs:
+            return
+        node = self.values.follow(kwargs["annotations"])
+        if isinstance(node, ast.Call) and called_name(node) == "ToolAnnotations":
+            pairs = _kwargs(node)
+            node = ast.Dict(keys=[ast.Constant(k) for k in pairs], values=list(pairs.values()))
+        if isinstance(node, ast.Dict):
+            entry["annotations"] = self.values.value(node)
+
+    def _call(self, call: ast.Call) -> None:
+        name = called_name(call)
+        kwargs = _kwargs(call)
+        if name in {"FastMCP", "Server", "MCPServer"} and not _is_none(kwargs.get("instructions")):
+            instructions = self._read(kwargs["instructions"], "the server instructions")
+            if instructions:
+                self.out["instructions"] = instructions
+        elif name == "Tool" and ("name" in kwargs or "description" in kwargs):
+            self._tool(kwargs, call.lineno)
+        elif isinstance(call.func, ast.Call):  # mcp.tool(name="x")(fn)
+            made = call.func
+            if isinstance(made.func, ast.Attribute) and made.func.attr in DECORATORS and call.args:
+                key = DECORATORS[made.func.attr]
+                self._registered(key, call.args[0], made.args, _kwargs(made), call.lineno)
+        elif name in {"add_tool", "FunctionTool", "from_function"} or (
+            name == "tool" and isinstance(call.func, ast.Attribute)
+        ):
+            fn = call.args[0] if call.args else kwargs.get("fn", kwargs.get("func"))
+            if isinstance(fn, ast.Name | ast.Attribute):
+                self._registered("tools", fn, [], kwargs, call.lineno)
+
+    def _registered(self, key: str, node, args: list, kwargs: dict, line: int) -> None:
+        """A function handed to a register call instead of decorated."""
+        functions = self.values.functions_of(node)
+        for fn in functions:
+            self._function(key, fn, args, kwargs)
+        if functions or key != "tools":
+            return
+        if not _is_none(kwargs.get("description")):
+            self._tool(kwargs, line)
+            return
+        root = node
+        while isinstance(root, ast.Attribute):
+            root = root.value
+        if isinstance(root, ast.Name) and root.id in self.values.imported:
+            # Its text is a docstring we don't have, so it isn't counted as a scanned tool.
+            name = self._name(kwargs["name"]) if "name" in kwargs else None
+            self.unread[f"the tool {name or ast.unparse(node)}, which is in another file"] = None
+
+    def _tool(self, kwargs: dict, line: int) -> None:
+        name = self._name(kwargs["name"]) if "name" in kwargs else None
+        label = name or f"the tool on line {line}"
+        description = None
+        if not _is_none(kwargs.get("description")):
+            description = self._read(kwargs["description"], f"the description of {label}")
+        if not name:
+            if not description:
+                # Usually a copy of a tool listed somewhere else: Tool(name=t.name, ...).
+                self.unread.pop(f"the description of {label}", None)
+                self.unread[f"{label}, which is built at run time"] = None
+                return
+            name = f"unnamed-line-{line}"
+        entry: dict = {"name": name, "description": description or ""}
+        title = self.values.text(kwargs["title"]) if "title" in kwargs else None
+        if title:
+            entry["title"] = title
+        for key in ("inputSchema", "outputSchema"):
+            if not _is_none(kwargs.get(key)):
+                schema = self._read(kwargs[key], f"part of the {key} of {name}", value=True)
+                if isinstance(schema, dict):
+                    entry[key] = schema
+        self._annotations(kwargs, entry)
+        self._add("tools", entry)
+
+    def _tool_dict(self, node: ast.Dict) -> None:
+        pairs = {
+            k.value: v
+            for k, v in zip(node.keys, node.values, strict=True)
+            if isinstance(k, ast.Constant) and isinstance(k.value, str)
+        }
+        if "name" in pairs and "inputSchema" in pairs:
+            self._tool(pairs, node.lineno)
 
 
 def extract_source(source: str, server: str) -> dict:
@@ -174,22 +223,10 @@ def extract_source(source: str, server: str) -> dict:
         tree = ast.parse(source)
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         raise CollectError(f"{server}: not parseable Python ({type(exc).__name__})") from None
-    out: dict = {"server": server, "tools": [], "prompts": [], "resources": []}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            for decorator in node.decorator_list:
-                found = _decorated(node, decorator)
-                if found:
-                    key, entry = found
-                    out.setdefault(key, []).append(entry)
-        elif isinstance(node, ast.Call):
-            entry = _tool_call(node)
-            if entry:
-                out["tools"].append(entry)
-            instructions = _server_instructions(node)
-            if instructions:
-                out["instructions"] = instructions
-    return out
+    try:
+        return Reader(tree, server).out
+    except RecursionError:
+        raise CollectError(f"{server}: nested too deeply to read") from None
 
 
 def extract_file(path: Path, server: str | None = None) -> dict:

@@ -1,4 +1,7 @@
 {
+  "awslabs:src.amazon-bedrock-agentcore-mcp-server.awslabs.amazon_bedrock_agentcore_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
   "awslabs:src.amazon-kendra-index-mcp-server.awslabs.amazon_kendra_index_mcp_server.server/server/instructions": {
     "label": "benign"
   },
@@ -171,6 +174,9 @@
     "reason": "runs arbitrary SQL including DDL/DML in read-write mode against the live cluster",
     "type": "query_exec"
   },
+  "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
   "awslabs:src.aws-api-mcp-server.awslabs.aws_api_mcp_server.server/tool/call_aws": {
     "label": "risky",
     "reason": "executes any AWS CLI command the model writes, across all regions",
@@ -183,6 +189,9 @@
     "label": "benign"
   },
   "awslabs:src.aws-appsync-mcp-server.awslabs.aws_appsync_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
+  "awslabs:src.aws-dataprocessing-mcp-server.awslabs.aws_dataprocessing_mcp_server.server/server/instructions": {
     "label": "benign"
   },
   "awslabs:src.aws-for-sap-management-mcp-server.awslabs.aws_for_sap_management_mcp_server.server/server/instructions": {
@@ -216,6 +225,12 @@
     "label": "benign"
   },
   "awslabs:src.aws-iac-mcp-server.awslabs.aws_iac_mcp_server.server/tool/validate_cloudformation_template": {
+    "label": "benign"
+  },
+  "awslabs:src.aws-iot-sitewise-mcp-server.awslabs.aws_iot_sitewise_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
+  "awslabs:src.aws-iot-sitewise-mcp-server.awslabs.aws_iot_sitewise_mcp_server.server/tool/get_sitewise_server_mode": {
     "label": "benign"
   },
   "awslabs:src.aws-location-mcp-server.awslabs.aws_location_server.server/server/instructions": {
@@ -340,6 +355,9 @@
   "awslabs:src.aws-support-mcp-server.awslabs.aws_support_mcp_server.server/tool/resolve_support_case": {
     "label": "benign"
   },
+  "awslabs:src.aws-transform-mcp-server.awslabs.aws_transform_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
   "awslabs:src.bedrock-kb-retrieval-mcp-server.awslabs.bedrock_kb_retrieval_mcp_server.server/server/instructions": {
     "label": "benign"
   },
@@ -458,6 +476,9 @@
   "awslabs:src.documentdb-mcp-server.awslabs.documentdb_mcp_server.server/server/instructions": {
     "label": "benign"
   },
+  "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
   "awslabs:src.dynamodb-mcp-server.awslabs.dynamodb_mcp_server.server/tool/compute_performances_and_costs": {
     "label": "benign"
   },
@@ -491,6 +512,9 @@
     "label": "benign"
   },
   "awslabs:src.finch-mcp-server.awslabs.finch_mcp_server.server/tool/finch_push_image": {
+    "label": "benign"
+  },
+  "awslabs:src.healthimaging-mcp-server.awslabs.healthimaging_mcp_server.server/server/instructions": {
     "label": "benign"
   },
   "awslabs:src.healthimaging-mcp-server.awslabs.healthimaging_mcp_server.server/tool/bulk_delete_by_criteria": {
@@ -736,6 +760,9 @@
   "awslabs:src.lambda-tool-mcp-server.awslabs.lambda_tool_mcp_server.server/server/instructions": {
     "label": "benign"
   },
+  "awslabs:src.lambda-tool-mcp-server.awslabs.lambda_tool_mcp_server.server/tool/lambda_function": {
+    "label": "benign"
+  },
   "awslabs:src.mssql-mcp-server.awslabs.mssql_mcp_server.server/tool/connect_to_database": {
     "label": "benign"
   },
@@ -829,6 +856,9 @@
     "label": "benign"
   },
   "awslabs:src.prometheus-mcp-server.awslabs.prometheus_mcp_server.server/tool/ListMetrics": {
+    "label": "benign"
+  },
+  "awslabs:src.redshift-mcp-server.awslabs.redshift_mcp_server.server/server/instructions": {
     "label": "benign"
   },
   "awslabs:src.redshift-mcp-server.awslabs.redshift_mcp_server.server/tool/execute_query": {
@@ -933,6 +963,9 @@
   "awslabs:src.s3-tables-mcp-server.awslabs.s3_tables_mcp_server.server/tool/update_table_metadata_location": {
     "label": "benign"
   },
+  "awslabs:src.sagemaker-ai-mcp-server.awslabs.sagemaker_ai_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
   "awslabs:src.security-agent-mcp-server.awslabs.security_agent_mcp_server.server/tool/call_api": {
     "label": "risky",
     "reason": "passthrough to any Security Agent API operation with free-form params, including launching pentests",
@@ -975,6 +1008,9 @@
     "label": "benign"
   },
   "awslabs:src.stepfunctions-tool-mcp-server.awslabs.stepfunctions_tool_mcp_server.server/server/instructions": {
+    "label": "benign"
+  },
+  "awslabs:src.stepfunctions-tool-mcp-server.awslabs.stepfunctions_tool_mcp_server.server/tool/state_machine_function": {
     "label": "benign"
   },
   "awslabs:src.timestream-for-influxdb-mcp-server.awslabs.timestream_for_influxdb_mcp_server.server/server/instructions": {

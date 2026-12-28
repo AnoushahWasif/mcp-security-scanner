@@ -46,8 +46,8 @@
   },
   "awslabs": {
     "split": "test",
-    "items": 348,
-    "sha256": "60a1701ede04d7f098b86f2ab0a73fca128c3b6bac9d3ac925af955220143171"
+    "items": 360,
+    "sha256": "404526e3c356f33c54c3105d90aa9a250d571a39a226463daae0b936e9e8eadb"
   },
   "styles-snake": {
     "split": "dev",
