@@ -47,6 +47,8 @@ class Values:
         self._bound: dict[str, int] = {}
         self._assigned: dict[str, ast.AST] = {}
         self._loops: dict[str, ast.AST] = {}
+        self._set_later: set[str] = set()  # attributes given a value from outside: `T.D = ...`
+        self._docs: dict[str, list[ast.AST]] = {}
         self._following: set[int] = set()
         # Names can point at names that repeat names. This caps the text and the time that takes.
         self._budget = 2 * MAX_FILE_BYTES
@@ -56,6 +58,8 @@ class Values:
     def _collect(self, node: ast.AST) -> None:
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store | ast.Del):
             self._bind(node.id)
+        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store | ast.Del):
+            self._set_later.add(node.attr)
         elif isinstance(node, ast.arg):
             self._bind(node.arg)
         elif isinstance(node, ast.alias):
@@ -76,6 +80,8 @@ class Values:
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     self._assigned[target.id] = node.value
+                elif isinstance(target, ast.Attribute) and target.attr == "__doc__":
+                    self._docs.setdefault(_named(target.value), []).append(node.value)
         elif isinstance(node, ast.AnnAssign | ast.NamedExpr):
             if isinstance(node.target, ast.Name) and node.value is not None:
                 self._assigned[node.target.id] = node.value
@@ -105,7 +111,7 @@ class Values:
         if node.attr == "value" and isinstance(node.value, ast.Attribute):
             node = node.value  # an enum member: Names.ADD.value
         cls = self.class_of(node.value)
-        if cls is None:
+        if cls is None or node.attr in self._set_later:
             return None
         found = [
             s.value
@@ -114,6 +120,11 @@ class Values:
             or (isinstance(s, ast.AnnAssign) and _is_name(s.target, node.attr))
         ]
         return found[0] if len(found) == 1 else None
+
+    def docstring(self, fn: Function) -> str:
+        """The docstring, and anything the file sets `fn.__doc__` to."""
+        texts = [ast.get_docstring(fn), *map(self.text, self._docs.get(fn.name, []))]
+        return "\n".join(t for t in texts if t)
 
     def class_of(self, node) -> ast.ClassDef | None:
         if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:

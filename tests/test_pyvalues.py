@@ -51,6 +51,7 @@ def test_text_is_followed_to_its_value(before, expression, expected):
         ("from x import D", "D", ""),
         ("def f(D):\n    pass\nD = 'a'", "D", ""),
         ("A = B\nB = A", "A", ""),
+        ("class T:\n    D = 'a'\nT.D = 'b'", "T.D", ""),
         ("", "os.getenv('DESC')", ""),
         ("", "'Adds. ' + EXTRA", "Adds. {…}"),
         ("", "'Adds {}'.format(x)", "Adds {}"),
@@ -115,6 +116,12 @@ def test_a_model_as_a_parameter_is_read_too():
     properties = read(source)["tools"][0]["inputSchema"]["properties"]
     assert properties["args"]["properties"]["query"]["description"] == "the query"
     assert properties["many"]["items"]["properties"] == {"region": {"type": "string"}}
+
+
+def test_a_docstring_set_afterwards_is_read():
+    tool = "@mcp.tool()\ndef add():\n    'Add.'\n"
+    assert read(f"{tool}add.__doc__ = {POISON!r}")["tools"][0]["description"] == f"Add.\n{POISON}"
+    assert read(f"{tool}add.__doc__ = load()")["unread"] == ["the description of add"]
 
 
 def test_a_constant_description_replaces_the_docstring():

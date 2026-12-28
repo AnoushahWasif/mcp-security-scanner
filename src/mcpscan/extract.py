@@ -105,7 +105,10 @@ class Reader:
 
     def _function(self, key: str, fn: Function, args: list, kwargs: dict) -> None:
         name = (self._name(kwargs["name"]) if "name" in kwargs else None) or fn.name
-        entry: dict = {"name": name, "description": ast.get_docstring(fn) or ""}
+        before = self.values.missed
+        entry: dict = {"name": name, "description": self.values.docstring(fn)}
+        if self.values.missed > before:
+            self.unread[f"the description of {name}"] = None
         if not _is_none(kwargs.get("description")):
             description = self._read(kwargs["description"], f"the description of {name}")
             if description is not None:
