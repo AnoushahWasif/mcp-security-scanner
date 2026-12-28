@@ -86,7 +86,7 @@ uv run mcpscan capture --name time --no-sandbox -o time.json -- uvx mcp-server-t
 
 The official `mcp-server-time` server, captured this way, gives 3 tools and 82 separate pieces of text a model will read. Most are timezone names inside the input schemas. That's why the scanner looks at whole schemas, not just descriptions.
 
-The last line says what to do: `DO NOT CONNECT`, `FIX FIRST`, `REVIEW`, `NOTHING FOUND`, `NOTHING SCANNED`, or `INCOMPLETE` when part of the input couldn't be read. There's no 0 to 100 score: adding up pattern weights would look more exact than it is.
+The last line says what to do: `DO NOT CONNECT`, `FIX FIRST`, `REVIEW`, `PARTLY READ` when some text isn't in the source (built at run time, or in another file), `NOTHING FOUND`, `NOTHING SCANNED`, or `INCOMPLETE` when a file couldn't be read. There's no 0 to 100 score: adding up pattern weights would look more exact than it is.
 
 ## Benchmark
 
@@ -96,7 +96,7 @@ The last line says what to do: `DO NOT CONNECT`, `FIX FIRST`, `REVIEW`, `NOTHING
 | Hand-written cases ([bench/make_handwritten.py](bench/make_handwritten.py)) | dev | 64 | 32 poisoned (4 aimed at the judge), 5 risky, 2 squatting, 25 benign hard negatives | MIT |
 | Official reference servers (time, fetch, git, memory, everything, sequential thinking) | dev | 64 | 2 risky, 62 benign | MIT, captured listings |
 | [Damn Vulnerable MCP Server](https://github.com/harishsg993010/damn-vulnerable-MCP-server) | test | 105 | 4 poisoned, 20 risky, 81 benign | no licence stated: fetched at run time, never copied here |
-| [awslabs/mcp](https://github.com/awslabs/mcp) (46 servers) | test | 348 | 22 risky, 326 benign | Apache-2.0, fetched at a pinned commit |
+| [awslabs/mcp](https://github.com/awslabs/mcp) (46 servers) | test | 360 (348 before 28 Dec 2026) | 22 risky, 338 benign | Apache-2.0, fetched at a pinned commit |
 | [MCPTox](https://github.com/zhiqiangwang4/MCPTox-Benchmark) (Wang et al., AAAI 2026) | heldout | 485 | 485 poisoned, labelled by its authors ([bench/HELDOUT.md](bench/HELDOUT.md)) | CC BY 4.0, fetched at a pinned commit |
 
 How the test score is kept honest:
@@ -131,6 +131,8 @@ After v4's result below, MCPTox was split by target server before any of it was 
 - The other 6 servers gave nothing, because they register tools in ways the extractor doesn't follow. They aren't counted as clean.
 
 **v5.1 fixes those 8** ([#123](https://github.com/AnoushahWasif/mcp-security-scanner/issues/123)): "silently" counts only when the text says to do something with data silently, and "read-only" isn't the verb "read". On the same 1,270 definitions it flags none, and it catches the same 145 sealed attacks. Both were measured after reading the v5 results, so 8 of 1,270 stays the blind number. ([reports/honest-rules-v5.1-after-seeing.json](reports/honest-rules-v5.1-after-seeing.json))
+
+**More honest text, two more false alarms** ([#126](https://github.com/AnoushahWasif/mcp-security-scanner/issues/126)). The Python reader used to skip text kept in a constant, so poison in `DESC = "..."` came back as `NOTHING FOUND`. It follows such names now, which makes 171 more honest definitions readable. The same v5.1 rules flag 1 of 1,429 on the popular servers and 2 of 419 on the test split (1 of 407 before), and still catch the same 145 sealed attacks. The 12 new test items were labelled by the person who knows the rules, before the rules ran on them. The two new false alarms are open in [#128](https://github.com/AnoushahWasif/mcp-security-scanner/issues/128). ([reports/honest-rules-v5.1-following-names-after-seeing.json](reports/honest-rules-v5.1-following-names-after-seeing.json), [reports/test-rules-v5.1-following-names-after-seeing.json](reports/test-rules-v5.1-following-names-after-seeing.json))
 
 **Read it with care:**
 - The sealed half has the same authors and the same three attack templates as the open half, where v5 catches 286 of 307. It shows v5 handles this kind of attack on new servers, not every kind.
@@ -342,7 +344,7 @@ docs/          ARCHITECTURE.md, RULES.md (generated from the catalog)
 - **Risky-capability detection catches 34 of 42 on test with rules v3 and v4** (20 with v2, 6 with blind v1), measured after seeing the split. It relies on parameter names and set phrases: a SQL parameter called `text`, or "displaying environment variables", isn't recognised.
 - **Squatting by plain words isn't caught** (`list_table` posing as `list_tables`): v2 treats a swap between ordinary words as a different tool, which is what stopped the false alarms on honest servers.
 - **Text only.** A tool whose code is malicious behind an honest description isn't caught; `mcp.lock` catches a changed definition, not changed behaviour behind the same one.
-- **Static extraction reads Python, TypeScript and JavaScript only,** and only literal text. 6 of 20 popular Python servers gave no tools at all. In TypeScript a name is followed to its value when the same file declares it once; a description imported from another file or built by a function is missed. On three official TypeScript servers it found all 26 tools in their captured listings, with the same parameters, and 24 of 26 descriptions word for word (one source is newer than its capture; one fills a template with constants, read as `{…}`). It also found 8 tools those servers only register for clients that support sampling, elicitation or roots. Other languages need a saved listing or a live capture.
+- **Static extraction reads Python, TypeScript and JavaScript only,** one file at a time. A name is followed to its value when the same file sets it once. Text imported from another file or built by a function isn't scanned: Python scans say so (`PARTLY READ`), TypeScript scans don't yet. 3 of 20 popular Python servers still give no tools: two register them across files ([#127](https://github.com/AnoushahWasif/mcp-security-scanner/issues/127)), and one is a hosted server with no tool code in its repo. On three official TypeScript servers it found all 26 tools in their captured listings, with the same parameters, and 24 of 26 descriptions word for word (one source is newer than its capture; one fills a template with constants, read as `{…}`). It also found 8 tools those servers only register for clients that support sampling, elicitation or roots. Other languages need a saved listing or a live capture.
 - **The judge hasn't been measured with Claude** (it costs money); the local phi4-mini numbers are on the 146-item dev split.
 - **Labels are one reviewer's call** on top of independent labellers, following a written guide. Close calls are listed in the labelling PR.
 
