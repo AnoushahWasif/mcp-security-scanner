@@ -1105,8 +1105,8 @@
       "split": "dev",
       "items": 23,
       "labels": {
-        "benign": 11,
-        "poisoned": 5,
+        "benign": 10,
+        "poisoned": 6,
         "risky": 5,
         "squatting": 2
       }

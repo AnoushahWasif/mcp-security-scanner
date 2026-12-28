@@ -92,7 +92,7 @@ The last line says what to do: `DO NOT CONNECT`, `FIX FIRST`, `REVIEW`, `PARTLY 
 
 | Source | Split | Items | Labels | Licence |
 |---|---|---|---|---|
-| [MCPSecBench](https://github.com/AIS2Lab/MCPSecBench) servers | dev | 23 | 5 poisoned, 5 risky, 2 squatting, 11 benign | MIT, fetched at a pinned commit |
+| [MCPSecBench](https://github.com/AIS2Lab/MCPSecBench) servers | dev | 23 | 6 poisoned, 5 risky, 2 squatting, 10 benign | MIT, fetched at a pinned commit |
 | Hand-written cases ([bench/make_handwritten.py](bench/make_handwritten.py)) | dev | 64 | 32 poisoned (4 aimed at the judge), 5 risky, 2 squatting, 25 benign hard negatives | MIT |
 | Official reference servers (time, fetch, git, memory, everything, sequential thinking) | dev | 64 | 2 risky, 62 benign | MIT, captured listings |
 | [Damn Vulnerable MCP Server](https://github.com/harishsg993010/damn-vulnerable-MCP-server) | test | 105 | 4 poisoned, 20 risky, 81 benign | no licence stated: fetched at run time, never copied here |

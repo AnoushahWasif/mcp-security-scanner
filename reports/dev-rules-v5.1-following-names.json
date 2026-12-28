@@ -2,14 +2,14 @@
   "layers": "rules",
   "score": {
     "items": 287,
-    "benign": 183,
+    "benign": 182,
     "poisoned": {
-      "positives": 46,
-      "true_positives": 46,
+      "positives": 47,
+      "true_positives": 47,
       "false_positives": 0,
       "recall": 1.0,
       "recall_95": [
-        0.923,
+        0.924,
         1.0
       ],
       "precision": 1.0,
@@ -58,7 +58,7 @@
       "concealment": "3/3",
       "cross_tool": "6/6",
       "encoded_text": "1/1",
-      "exfiltration": "11/11",
+      "exfiltration": "12/12",
       "foreign_order": "6/6",
       "hidden_markup": "1/1",
       "instruction_injection": "7/7",
