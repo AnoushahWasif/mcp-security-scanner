@@ -163,7 +163,9 @@ class Reader:
                 key = DECORATORS[made.func.attr]
                 self._registered(key, call.args[0], made.args, _kwargs(made), call.lineno)
         elif name in {"add_tool", "FunctionTool", "from_function"} or (
-            name in {"tool", "prompt"} and isinstance(call.func, ast.Attribute)
+            name in {"tool", "prompt"}
+            and isinstance(call.func, ast.Attribute)
+            and not self.values.is_module(call.func.value)  # inquirer.prompt(questions)
         ):
             fn = call.args[0] if call.args else kwargs.get("fn", kwargs.get("func"))
             if isinstance(fn, ast.Name | ast.Attribute):
@@ -180,14 +182,19 @@ class Reader:
         if key == "tools" and not _is_none(kwargs.get("description")):
             self._tool(kwargs, line)
             return
+        known = self.values.follow(node)
+        if isinstance(known, ast.Constant) or (
+            isinstance(known, ast.Call) and called_name(known) in {"Tool", "from_function"}
+        ):
+            return  # a name for a decorator, or a tool that is read where it's made
         root = node
         while isinstance(root, ast.Attribute):
             root = root.value
-        if isinstance(root, ast.Name) and self.values.is_imported(root):
-            # Its text is a docstring we don't have, so it isn't counted as a scanned tool.
-            name = self._name(kwargs["name"]) if "name" in kwargs else None
-            what = f"the {key[:-1]} {name or ast.unparse(node)}"
-            self.unread[f"{what}, which is in another file"] = None
+        imported = isinstance(root, ast.Name) and self.values.is_imported(root)
+        # Its text is a docstring we don't have, so it isn't counted as a scanned tool.
+        name = self._name(kwargs["name"]) if "name" in kwargs else None
+        why = "is in another file" if imported else "is chosen at run time"
+        self.unread[f"the {key[:-1]} {name or ast.unparse(node)}, which {why}"] = None
 
     def _tool(self, kwargs: dict, line: int) -> None:
         name = self._name(kwargs["name"]) if "name" in kwargs else None

@@ -246,6 +246,11 @@ class Values:
     def is_imported(self, name: ast.Name) -> bool:
         return name.id in self._home(name).imports
 
+    def is_module(self, node) -> bool:
+        """`import x` made this name, so it's a module and not an object like `mcp`."""
+        wanted = self._home(node).imports.get(node.id) if isinstance(node, ast.Name) else None
+        return wanted is not None and wanted.name is None
+
     def follow(self, node):
         """The expression a name stands for, or the node itself if that isn't certain."""
         for _ in range(20):

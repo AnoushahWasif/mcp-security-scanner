@@ -165,6 +165,29 @@ def test_a_docstring_replaced_from_another_file_is_read_too(tmp_path):
     assert poisoned(scan(root)) == {"demo/tool/add"}
 
 
+@pytest.mark.parametrize(
+    ("line", "what"),
+    [
+        ("m = importlib.import_module('tests.t')\nmcp.tool(m.f)", "the tool m.f, which is chosen"),
+        ("for f in find_tools():\n    mcp.add_tool(f)", "the tool f, which is chosen"),
+        ("mcp.prompt()(make())", "the prompt make(), which is chosen"),
+        ("mcp.prompt(pick)", "the prompt pick, which is chosen"),
+        (
+            "try:\n    from a import f\nexcept ImportError:\n    from b import f\nmcp.tool(f)",
+            "the tool f, which is in another file",
+        ),
+        ("import inquirer\ninquirer.prompt(questions)", None),
+        ("NAME = 'shown'\nmcp.tool(NAME)", None),
+        ("t = Tool(name='x', description='X.', inputSchema={})\nmcp.add_tool(t)", None),
+    ],
+)
+def test_a_registered_tool_that_cant_be_found_is_unread(tmp_path, line, what):
+    ok = "@mcp.tool()\ndef ok():\n    '''Fine.'''\n"
+    report = scan(folder(tmp_path, {"server.py": SERVER + ok + line}))
+    found = [u["what"] for u in report["unread"]]
+    assert len(found) == (what is not None) and all(f.startswith(what) for f in found)
+
+
 # --- one server, several files ---
 
 

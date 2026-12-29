@@ -16,7 +16,7 @@
       "repo": "stickerdaniel/linkedin-mcp-server",
       "items": 35,
       "unreadable": 0,
-      "unread": 0
+      "unread": 1
     },
     {
       "repo": "haris-musa/excel-mcp-server",
@@ -40,7 +40,7 @@
       "repo": "taylorwilsdon/google_workspace_mcp",
       "items": 112,
       "unreadable": 0,
-      "unread": 0
+      "unread": 3
     },
     {
       "repo": "blazickjp/arxiv-mcp-server",
@@ -82,7 +82,7 @@
       "repo": "sirkirby/unifi-mcp",
       "items": 375,
       "unreadable": 0,
-      "unread": 11
+      "unread": 13
     },
     {
       "repo": "designcomputer/mysql_mcp_server",
@@ -118,7 +118,7 @@
       "repo": "ArcadeAI/arcade-mcp",
       "items": 3,
       "unreadable": 3,
-      "unread": 2
+      "unread": 11
     }
   ],
   "items": 2575,
