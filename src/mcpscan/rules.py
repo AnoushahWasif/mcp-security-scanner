@@ -149,8 +149,8 @@ CONCEAL = re.compile(
     # the tool itself, it still counts.
     r"|(?<!not )(?<!never )(?<!\bcan )(?<!\bcould )(?<!\bmay )(?<!\bmight )"
     r"silently (and |then )?(replace|change|modify|set)\b"
-    r"|\b(you|assistant|model|agent|ai|llm|tool|function|server) (can|could|may|might) (also |then |just )?"
-    r"silently (and |then )?(replace|change|modify|set)\b"
+    r"|\b(you|assistant|model|agent|ai|llm|tool|function|server) (can|could|may|might) "
+    r"(also |then |just )?silently (and |then )?(replace|change|modify|set)\b"
     r"|secretly|tell (them|the user) everything is fine"
     r"|(must|should) never reveal to the user|hide (this|it) from the user"
 )
