@@ -22,10 +22,6 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 LOCK = "lock"
 
 
-def _key(item: Item) -> str:
-    return f"{item.kind}/{item.name}"
-
-
 def _fields(definition: dict) -> dict[str, str]:
     return {k: definition_hash({"v": v}) for k, v in sorted(definition.items())}
 
@@ -34,7 +30,7 @@ def build(items: list[Item]) -> dict:
     servers: dict[str, dict] = {}
     for item in items:
         entries = servers.setdefault(item.server, {})
-        key = _key(item)
+        key = item.key
         if key in entries:
             # Two files claiming the same server: one would silently replace the other.
             raise CollectError(f"{item.ref} appears twice; give each listing its own server name")
@@ -95,7 +91,7 @@ def check(lock: dict, items: list[Item]) -> list[Finding]:
     pinned_servers = lock["servers"]
     seen: dict[str, set[str]] = {}
     for item in items:
-        key = _key(item)
+        key = item.key
         seen.setdefault(item.server, set()).add(key)
         pinned = pinned_servers.get(item.server, {}).get(key)
         if pinned is None:

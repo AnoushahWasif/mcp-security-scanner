@@ -1,14 +1,20 @@
 """Work out what an expression in Python source is worth, without running it.
 
-Only what the file itself says is followed: literals, names bound exactly once to a value, class
+Only what the source itself says is followed: literals, names bound exactly once to a value, class
 constants (`Names.ADD`, `Names.ADD.value`) and a few text helpers such as `textwrap.dedent`.
 Anything else is UNKNOWN and remembered in `Values.missed`, so the caller can say what it
 couldn't read instead of treating it as empty.
+
+A name imported from another file is followed only when that file is one of the modules handed
+in (see project.py). Every node remembers the file it came from, so a name is always looked up
+where it was written.
 """
 
 import ast
 import inspect
 import textwrap
+from dataclasses import dataclass
+from typing import Protocol
 
 from mcpscan.collect import MAX_FILE_BYTES, CollectError
 
@@ -38,34 +44,83 @@ def called_name(call: ast.Call) -> str:
     return call.func.attr if isinstance(call.func, ast.Attribute) else getattr(call.func, "id", "")
 
 
-class Values:
-    def __init__(self, tree: ast.AST):
-        self.missed = 0
-        self.imported: set[str] = set()
+@dataclass(frozen=True)
+class Import:
+    """`from ..pkg import name` is Import(2, ("pkg",), "name"); `import a.b as c` has no name."""
+
+    level: int
+    module: tuple[str, ...]
+    name: str | None = None
+
+
+@dataclass(frozen=True)
+class Module:
+    """A file or folder that an import names."""
+
+    parts: tuple[str, ...]
+
+
+class Modules(Protocol):
+    """How imports are found. project.Project is the real one; a lone file has none."""
+
+    set_later: set[str]
+
+    def scope(self, module: Module) -> "Scope | None": ...
+    def find(self, scope: "Scope", wanted: Import) -> Module | None: ...
+    def child(self, module: Module, name: str) -> Module | None: ...
+    def docs_for(self, name: str) -> list[tuple["Scope", ast.AST, ast.AST]]: ...
+
+
+class Scope:
+    """What one file binds, and how often."""
+
+    def __init__(self, tree: ast.AST, path: tuple[str, ...] = (), is_package: bool = False):
+        self.tree = tree
+        self.path = path
+        self.package = path if is_package else path[:-1]
+        self.imports: dict[str, Import] = {}
+        self.stars: list[Import] = []
+        self.loads: list[Import] = []  # `import a.b` binds only a, but runs a/b.py too
         self.functions: dict[str, list[Function]] = {}
         self.classes: dict[str, list[ast.ClassDef]] = {}
-        self._bound: dict[str, int] = {}
-        self._assigned: dict[str, ast.AST] = {}
-        self._loops: dict[str, ast.AST] = {}
-        self._set_later: set[str] = set()  # attributes given a value from outside: `T.D = ...`
-        self._docs: dict[str, list[ast.AST]] = {}
-        self._following: set[int] = set()
-        # Names can point at names that repeat names. This caps the text and the time that takes.
-        self._budget = 2 * MAX_FILE_BYTES
+        self.bound: dict[str, int] = {}
+        self.assigned: dict[str, ast.AST] = {}
+        self.loops: dict[str, ast.AST] = {}
+        self.set_later: set[str] = set()  # attributes given a value from outside: `T.D = ...`
+        self.set_from_outside: set[str] = set()  # the same, without `self.D = ...`
+        self.docs: list[tuple[ast.AST, ast.AST]] = []  # `fn.__doc__ = text`
+        self.found: dict = {}  # where each name leads, worked out once
+        self.from_stars: dict[str, Scope | None] | None = None
         for node in ast.walk(tree):
+            node.scope = self
             self._collect(node)
 
     def _collect(self, node: ast.AST) -> None:
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store | ast.Del):
             self._bind(node.id)
         elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store | ast.Del):
-            self._set_later.add(node.attr)
+            self.set_later.add(node.attr)
+            if not _is_name(node.value, "self"):
+                self.set_from_outside.add(node.attr)
         elif isinstance(node, ast.arg):
             self._bind(node.arg)
-        elif isinstance(node, ast.alias):
-            name = (node.asname or node.name).split(".")[0]
-            self._bind(name)
-            self.imported.add(name)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                parts = tuple(alias.name.split("."))
+                self.loads.append(Import(0, parts))
+                self._bind(alias.asname or parts[0])
+                self.imports[alias.asname or parts[0]] = Import(
+                    0, parts if alias.asname else parts[:1]
+                )
+        elif isinstance(node, ast.ImportFrom):
+            module = tuple(node.module.split(".")) if node.module else ()
+            for alias in node.names:
+                if alias.name == "*":
+                    self.stars.append(Import(node.level, module))
+                    continue
+                name = alias.asname or alias.name
+                self._bind(name)
+                self.imports[name] = Import(node.level, module, alias.name)
         elif isinstance(node, ast.ExceptHandler | ast.MatchAs | ast.MatchStar) and node.name:
             self._bind(node.name)
         elif isinstance(node, ast.MatchMapping) and node.rest:
@@ -79,29 +134,133 @@ class Values:
         elif isinstance(node, ast.Assign):
             for target in node.targets:
                 if isinstance(target, ast.Name):
-                    self._assigned[target.id] = node.value
+                    self.assigned[target.id] = node.value
                 elif isinstance(target, ast.Attribute) and target.attr == "__doc__":
-                    self._docs.setdefault(_named(target.value), []).append(node.value)
+                    self.docs.append((target.value, node.value))
         elif isinstance(node, ast.AnnAssign | ast.NamedExpr):
             if isinstance(node.target, ast.Name) and node.value is not None:
-                self._assigned[node.target.id] = node.value
+                self.assigned[node.target.id] = node.value
         elif isinstance(node, ast.For | ast.AsyncFor | ast.comprehension) and isinstance(
             node.target, ast.Name
         ):
-            self._loops[node.target.id] = node.iter
+            self.loops[node.target.id] = node.iter
 
     def _bind(self, name: str) -> None:
-        self._bound[name] = self._bound.get(name, 0) + 1
+        self.bound[name] = self.bound.get(name, 0) + 1
+
+
+class Budget:
+    """Names can point at names that repeat names. This caps the text and the time that takes."""
+
+    def __init__(self, left: int = 2 * MAX_FILE_BYTES):
+        self.left = left
+
+    def spend(self, amount: int) -> None:
+        self.left -= amount
+        if self.left < 0:
+            raise CollectError("the names in the source expand to more text than the cap")
+
+
+class Values:
+    def __init__(self, scope: Scope, modules: Modules | None = None, budget: Budget | None = None):
+        self.missed = 0
+        self.scope = scope
+        self.modules = modules
+        self._following: set[int] = set()
+        self._spend = (budget or Budget()).spend
+
+    def _home(self, node) -> Scope:
+        # Nodes made here, such as the dict for dict(a=1), have no file of their own.
+        return getattr(node, "scope", self.scope)
+
+    def _find(self, scope: Scope, name: str) -> tuple[Scope, str] | Module | None:
+        """Where a name gets its one value, through any imports. None if that isn't certain."""
+        if name not in scope.found:
+            scope.found[name] = self._search(scope, name)
+        return scope.found[name]
+
+    def _search(self, scope: Scope, name: str) -> tuple[Scope, str] | Module | None:
+        start = scope
+        for _ in range(20):
+            count = scope.bound.get(name, 0)
+            if count > 1:
+                return None
+            if count and name not in scope.imports:
+                changed = scope is not start and name in self.modules.set_later
+                return None if changed else (scope, name)
+            if self.modules is None:
+                return None
+            if not count:
+                other = self._star(scope, name)
+                if other is None:
+                    return None
+                scope = other
+                continue
+            wanted = scope.imports[name]
+            module = self.modules.find(scope, wanted)
+            if module is None or wanted.name is None:
+                return module
+            other = self.modules.scope(module)
+            if other is scope or other is None or not self._has(other, wanted.name):
+                return self.modules.child(module, wanted.name)
+            scope, name = other, wanted.name
+        return None
+
+    def _has(self, scope: Scope, name: str) -> bool:
+        return name in scope.bound or self._star(scope, name) is not None
+
+    def _star(self, scope: Scope, name: str) -> Scope | None:
+        """The one file a name can come from through `from x import *`."""
+        if self.modules is None or name.startswith("_"):
+            return None
+        if scope.from_stars is None:
+            scope.from_stars = self._star_names(scope)
+        return scope.from_stars.get(name)
+
+    def _star_names(self, scope: Scope) -> dict[str, Scope | None]:
+        names: dict[str, Scope | None] = {}
+        for star in scope.stars:
+            module = self.modules.find(scope, star)
+            other = self.modules.scope(module) if module else None
+            if other is None:
+                return {}  # a package we don't have could be the one that sets it
+            self._spend(len(other.bound))
+            for name in other.bound:
+                names[name] = None if name in names else other
+        return names
+
+    def _where(self, node) -> tuple[Scope, str] | Module | None:
+        """The file and name a reference means: `x`, or `module.x`."""
+        if isinstance(node, ast.Name):
+            return self._find(self._home(node), node.id)
+        if isinstance(node, ast.Attribute) and self.modules is not None:
+            module = self._where(node.value)
+            if not isinstance(module, Module):
+                return None
+            scope = self.modules.scope(module)
+            if scope is None or not self._has(scope, node.attr):
+                return self.modules.child(module, node.attr)
+            return None if node.attr in self.modules.set_later else self._find(scope, node.attr)
+        return None
+
+    def is_imported(self, name: ast.Name) -> bool:
+        return name.id in self._home(name).imports
+
+    def is_module(self, node) -> bool:
+        """`import x` made this name, so it's a module and not an object like `mcp`."""
+        wanted = self._home(node).imports.get(node.id) if isinstance(node, ast.Name) else None
+        return wanted is not None and wanted.name is None
 
     def follow(self, node):
         """The expression a name stands for, or the node itself if that isn't certain."""
         for _ in range(20):
-            if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:
-                target = self._assigned.get(node.id)
-            elif isinstance(node, ast.Attribute):
-                target = self._class_constant(node)
-            else:
+            if not isinstance(node, ast.Name | ast.Attribute):
                 return node
+            where = self._where(node)
+            if isinstance(where, tuple):
+                target = where[0].assigned.get(where[1])
+            else:
+                target = self._class_constant(node) if isinstance(node, ast.Attribute) else None
             if target is None:
                 return node
             node = target
@@ -111,7 +270,9 @@ class Values:
         if node.attr == "value" and isinstance(node.value, ast.Attribute):
             node = node.value  # an enum member: Names.ADD.value
         cls = self.class_of(node.value)
-        if cls is None or node.attr in self._set_later:
+        if cls is None or node.attr in self._home(cls).set_later:
+            return None
+        if self.modules is not None and node.attr in self.modules.set_later:
             return None
         found = [
             s.value
@@ -122,19 +283,24 @@ class Values:
         return found[0] if len(found) == 1 else None
 
     def docstring(self, fn: Function) -> str:
-        """The docstring, and anything the file sets `fn.__doc__` to."""
-        texts = [ast.get_docstring(fn), *map(self.text, self._docs.get(fn.name, []))]
+        """The docstring, and anything the source sets `fn.__doc__` to."""
+        home = self._home(fn)
+        texts = [ast.get_docstring(fn)]
+        texts += [self.text(value) for target, value in home.docs if _named(target) == fn.name]
+        for scope, target, value in self.modules.docs_for(fn.name) if self.modules else []:
+            if scope is not home and fn in self._function(target):
+                texts.append(self.text(value))
         return "\n".join(t for t in texts if t)
 
     def class_of(self, node) -> ast.ClassDef | None:
-        if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:
-            return self.classes.get(node.id, [None])[0]
-        return None
+        where = self._where(node)
+        return where[0].classes.get(where[1], [None])[0] if isinstance(where, tuple) else None
 
     def functions_of(self, node) -> list[Function]:
-        """The functions in this file a reference means: `fn`, `self.fn`, or a loop over some."""
-        if isinstance(node, ast.Name) and node.id in self._loops and self._bound[node.id] == 1:
-            options = self.follow(self._loops[node.id])
+        """The functions a reference means: `fn`, `module.fn`, `self.fn`, or a loop over some."""
+        home = self._home(node)
+        if isinstance(node, ast.Name) and node.id in home.loops and home.bound[node.id] == 1:
+            options = self.follow(home.loops[node.id])
             if isinstance(options, ast.List | ast.Tuple | ast.Set):
                 return [f for o in options.elts for f in self._function(o)]
             return []
@@ -142,21 +308,17 @@ class Values:
 
     def _function(self, node) -> list[Function]:
         node = self.follow(node)
-        if isinstance(node, ast.Name) and self._bound.get(node.id) == 1:
-            return self.functions.get(node.id, [])
+        where = self._where(node)
+        if isinstance(where, tuple):
+            return where[0].functions.get(where[1], [])
         if isinstance(node, ast.Attribute) and _is_name(node.value, "self"):
-            found = self.functions.get(node.attr, [])
+            found = self._home(node).functions.get(node.attr, [])
             return found if len(found) == 1 else []
         return []
 
     def _miss(self):
         self.missed += 1
         return UNKNOWN
-
-    def _spend(self, amount: int) -> None:
-        self._budget -= amount
-        if self._budget < 0:
-            raise CollectError("the names in this file expand to more text than the cap")
 
     def text(self, node) -> str | None:
         """The text, with {…} where a part isn't known. None if none of it is, or it isn't text."""

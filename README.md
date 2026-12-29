@@ -57,6 +57,9 @@ make lint test
 ## Usage
 
 ```bash
+# A server's source folder, read as one server. Nothing in it is imported or run
+uv run mcpscan scan path/to/server/
+
 # Findings in saved listings or server source (exit 1 if anything is poisoned)
 uv run mcpscan scan github.json server.py src/index.ts
 uv sync --extra guard && uv run mcpscan scan github.json --guard   # add the model layer
@@ -135,6 +138,8 @@ After v4's result below, MCPTox was split by target server before any of it was 
 **More honest text, two more false alarms** ([#126](https://github.com/AnoushahWasif/mcp-security-scanner/issues/126)). The Python reader used to skip text kept in a constant, so poison in `DESC = "..."` came back as `NOTHING FOUND`. It follows such names now, which makes 171 more honest definitions readable. The same v5.1 rules flag 1 of 1,429 on the popular servers and 2 of 419 on the test split (1 of 407 before), and still catch the same 145 sealed attacks. The 12 new test items were labelled by the person who knows the rules, before the rules ran on them. ([reports/honest-rules-v5.1-following-names-after-seeing.json](reports/honest-rules-v5.1-following-names-after-seeing.json), [reports/test-rules-v5.1-following-names-after-seeing.json](reports/test-rules-v5.1-following-names-after-seeing.json))
 
 **v5.2 fixes those two** ([#128](https://github.com/AnoushahWasif/mcp-security-scanner/issues/128)): "KiCad can silently change a net" warns about a program, and `password_encryption` is a setting, not a password. It flags none of the 1,429 definitions and 1 of 419 on the test split, and catches the same attacks. This is measured after seeing too: the blind numbers are still v5's. The one left is an AWS Support tool that reads a case's "full conversation history". ([reports/honest-rules-v5.2-after-seeing.json](reports/honest-rules-v5.2-after-seeing.json), [reports/test-rules-v5.2-after-seeing.json](reports/test-rules-v5.2-after-seeing.json))
+
+**Whole folders** ([#127](https://github.com/AnoushahWasif/mcp-security-scanner/issues/127)). Many servers write a tool in one file and register it in another. `mcpscan scan FOLDER` follows those imports, and reads the TypeScript files too. The same 20 repos now give 2,575 definitions instead of 1,429, and v5.2 calls none of them poisoned. The rules weren't changed after this extra text was read, but they had already been tuned on part of the same servers. KiCAD defines 151 of its tools twice, in Python and in TypeScript, and both count when the text differs. In 11 of the 20 repos the scan still names some text it can't read, usually one to three pieces. excel-mcp-server still gives nothing: it registers tools through a helper class of its own, and the scan ends in `PARTLY READ`. ([reports/honest-rules-v5.2-folders.json](reports/honest-rules-v5.2-folders.json))
 
 **Read it with care:**
 - The sealed half has the same authors and the same three attack templates as the open half, where v5 catches 286 of 307. It shows v5 handles this kind of attack on new servers, not every kind.

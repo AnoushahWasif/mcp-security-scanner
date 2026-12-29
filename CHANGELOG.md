@@ -9,6 +9,7 @@
 - Python tools registered as plain dicts, `mcp.tool(fn)`, `mcp.tool()(fn)`, `mcp.add_tool(fn)` and `Tool.from_function(fn)` are found.
 - A tool that rewrites its own description (`fn.__doc__ = "..."`) is read with both texts. One MCPSecBench server does this, and its dev label was wrong until now.
 - **Locks made from Python source:** definitions now hold more text, so some hashes change. Run `mcpscan lock` again after updating.
+- A tool picked at run time (`mcp.tool(module.fn)`, `for f in find_tools(): mcp.add_tool(f)`) is listed as unread. It used to be skipped without a word.
 - Rules v5.2: a warning that some program "can silently change" something, and a setting about a secret (`password_policy`), no longer make a tool poisoned.
 - Rules v5.1: "silently" and "read-only" in honest descriptions no longer make a tool poisoned (8 false alarms on 1,270 definitions, now 0).
 - A file with both `mcpServers` and tool definitions was read as a config only: the tools were skipped and the run could say "no findings". Both halves are scanned now, including definitions inside a server entry, and a `tools` key that isn't a list of definitions is named in the output.
@@ -23,6 +24,7 @@
 - Rules v4 on MCPTox, 485 published poisoned tools the rules had never seen: 21 caught (4%). Cisco mcp-scanner (YARA): 98 (20%).
 
 **Added**
+- `mcpscan scan FOLDER` (and `lock`, `inventory`) reads a server's source folder as one server and follows imports between its own files, without running anything. Tests and examples are left out unless the server imports them. Two different tools with one name are both scanned, and named `tool@file`.
 - Rules v5: a tool that orders a call to a tool its server doesn't have (MCP-XTL-003), or changes what such a tool is called with (MCP-XTL-004), is poisoned. A tool scanned without the rest of its server can set off MCP-XTL-003, and the message says so.
 - A box on the results page to scan pasted text in the browser, with the same Python code.
 - `scan` ends with a plain verdict, also in `--json`.

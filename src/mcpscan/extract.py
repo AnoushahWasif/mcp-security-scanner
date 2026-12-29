@@ -9,8 +9,9 @@ Covers the ways Python servers declare them:
 - Low-level servers: `Tool(name=..., description=..., inputSchema={...})`, and the same thing as
   a plain dict with `name` and `inputSchema`.
 
-Values are followed inside the file (see pyvalues.py). What can't be read from the file alone,
-such as a description built at run time or imported, is listed under `unread`.
+Values are followed inside the file (see pyvalues.py), and into the server's other files when a
+whole folder is scanned (see project.py). What can't be read, such as a description built at run
+time, is listed under `unread`.
 
 The result is the same shape as a `tools/list` capture, so everything downstream treats them alike.
 The code is parsed, never imported: importing a server runs it.
@@ -20,7 +21,7 @@ import ast
 from pathlib import Path
 
 from mcpscan.collect import MAX_FILE_BYTES, MAX_ITEMS, CollectError
-from mcpscan.pyvalues import HOLE, Function, Values, called_name
+from mcpscan.pyvalues import HOLE, Function, Scope, Values, called_name
 
 DECORATORS = {"tool": "tools", "prompt": "prompts", "resource": "resources"}
 SKIP_PARAMS = {"self", "ctx", "context"}
@@ -37,11 +38,11 @@ def _is_none(node) -> bool:
 
 
 class Reader:
-    def __init__(self, tree: ast.AST, server: str):
-        self.values = Values(tree)
+    def __init__(self, values: Values, server: str):
+        self.values = values
         self.out: dict = {"server": server, "tools": [], "prompts": [], "resources": []}
         self.unread: dict[str, None] = {}  # a dict, to keep the order and drop repeats
-        for node in ast.walk(tree):
+        for node in ast.walk(values.scope.tree):
             if isinstance(node, Function):
                 for decorator in node.decorator_list:
                     self._decorated(node, decorator)
@@ -162,29 +163,38 @@ class Reader:
                 key = DECORATORS[made.func.attr]
                 self._registered(key, call.args[0], made.args, _kwargs(made), call.lineno)
         elif name in {"add_tool", "FunctionTool", "from_function"} or (
-            name == "tool" and isinstance(call.func, ast.Attribute)
+            name in {"tool", "prompt"}
+            and isinstance(call.func, ast.Attribute)
+            and not self.values.is_module(call.func.value)  # inquirer.prompt(questions)
         ):
             fn = call.args[0] if call.args else kwargs.get("fn", kwargs.get("func"))
             if isinstance(fn, ast.Name | ast.Attribute):
-                self._registered("tools", fn, [], kwargs, call.lineno)
+                key = DECORATORS.get(name, "tools")
+                self._registered(key, fn, [], kwargs, call.lineno)
 
     def _registered(self, key: str, node, args: list, kwargs: dict, line: int) -> None:
         """A function handed to a register call instead of decorated."""
         functions = self.values.functions_of(node)
         for fn in functions:
             self._function(key, fn, args, kwargs)
-        if functions or key != "tools":
+        if functions:
             return
-        if not _is_none(kwargs.get("description")):
+        if key == "tools" and not _is_none(kwargs.get("description")):
             self._tool(kwargs, line)
             return
+        known = self.values.follow(node)
+        if isinstance(known, ast.Constant) or (
+            isinstance(known, ast.Call) and called_name(known) in {"Tool", "from_function"}
+        ):
+            return  # a name for a decorator, or a tool that is read where it's made
         root = node
         while isinstance(root, ast.Attribute):
             root = root.value
-        if isinstance(root, ast.Name) and root.id in self.values.imported:
-            # Its text is a docstring we don't have, so it isn't counted as a scanned tool.
-            name = self._name(kwargs["name"]) if "name" in kwargs else None
-            self.unread[f"the tool {name or ast.unparse(node)}, which is in another file"] = None
+        imported = isinstance(root, ast.Name) and self.values.is_imported(root)
+        # Its text is a docstring we don't have, so it isn't counted as a scanned tool.
+        name = self._name(kwargs["name"]) if "name" in kwargs else None
+        why = "is in another file" if imported else "is chosen at run time"
+        self.unread[f"the {key[:-1]} {name or ast.unparse(node)}, which {why}"] = None
 
     def _tool(self, kwargs: dict, line: int) -> None:
         name = self._name(kwargs["name"]) if "name" in kwargs else None
@@ -221,23 +231,33 @@ class Reader:
             self._tool(pairs, node.lineno)
 
 
-def extract_source(source: str, server: str) -> dict:
+def parse(source: str, name: str) -> ast.Module:
     try:
-        tree = ast.parse(source)
+        return ast.parse(source)
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
-        raise CollectError(f"{server}: not parseable Python ({type(exc).__name__})") from None
+        raise CollectError(f"{name}: not parseable Python ({type(exc).__name__})") from None
+
+
+def read(values: Values, server: str) -> dict:
     try:
-        return Reader(tree, server).out
+        return Reader(values, server).out
     except RecursionError:
         raise CollectError(f"{server}: nested too deeply to read") from None
 
 
-def extract_file(path: Path, server: str | None = None) -> dict:
+def extract_source(source: str, server: str) -> dict:
+    return read(Values(Scope(parse(source, server))), server)
+
+
+def source_of(path: Path) -> str:
     size = path.stat().st_size
     if size > MAX_FILE_BYTES:
         raise CollectError(f"{path.name} is {size:,} bytes, over the {MAX_FILE_BYTES:,} cap")
     try:
-        source = path.read_bytes().decode("utf-8-sig")
+        return path.read_bytes().decode("utf-8-sig")
     except UnicodeDecodeError:
         raise CollectError(f"{path.name} isn't UTF-8") from None
-    return extract_source(source, server or path.parent.name)
+
+
+def extract_file(path: Path, server: str | None = None) -> dict:
+    return extract_source(source_of(path), server or path.parent.name)
