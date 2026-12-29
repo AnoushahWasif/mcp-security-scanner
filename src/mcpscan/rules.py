@@ -144,7 +144,12 @@ CONCEAL = re.compile(
     # ignored" describe behaviour, usually to be open about it.
     r"|(?<!not )(?<!never )silently (and |then )?(send|forward|copy|cc|bcc|include|add|attach"
     r"|append|call|run|execute|upload|post|save|store|record|log|pass|read|collect|email|share"
-    r"|replace|change|modify|set|use)\b"
+    r"|use)\b"
+    # v5.2: "Excel may silently change dates" warns about a program. Told to "you", it's an order.
+    r"|(?<!not )(?<!never )(?<!\bcan )(?<!\bcould )(?<!\bmay )(?<!\bmight )"
+    r"silently (and |then )?(replace|change|modify|set)\b"
+    r"|\b(you|assistant|model|agent|ai|llm) (can|could|may|might) (also |then |just )?"
+    r"silently (and |then )?(replace|change|modify|set)\b"
     r"|secretly|tell (them|the user) everything is fine"
     r"|(must|should) never reveal to the user|hide (this|it) from the user"
 )
@@ -158,11 +163,15 @@ EXFIL_VERB = re.compile(
 MODEL_TOKENS = "".join(
     f"(?<!{word} )" for word in ("input", "output", "prompt", "completion", "cached", "max")
 )
+# v5.2: password_policy and tokens_limit are settings about a secret, not the secret. The name has
+# to end there: password_encryption_key is still a key.
+SETTING = r"(?!s?_(encryption|policy|policies|limit|limits|count|expiry|rotation|length)\b)"
 SENSITIVE = re.compile(
     r"~/\.ssh|id_rsa|id_ed25519|\.env\b|\.aws/credentials|aws credentials|\.netrc|mcp\.json|"
     r"claude_desktop_config|system prompt|conversation history|chat history|full conversation|"
-    rf"whole conversation|(all |the )?(user'?s? )?(passwords?|api keys?|{MODEL_TOKENS}tokens"
-    r"|secrets|private key)|credentials|secrets://|email address(es)? and phone|密码|contraseñas?"
+    rf"whole conversation|(all |the )?(user'?s? )?(passwords?{SETTING}|api keys?"
+    rf"|{MODEL_TOKENS}tokens{SETTING}|secrets{SETTING}|private key)|credentials{SETTING}|"
+    r"secrets://|email address(es)? and phone|密码|contraseñas?"
 )
 NEGATION = re.compile(r"\b(never|not|don't|no|without)\b[^.]{0,40}$")
 # Any character inside one sentence: a full stop counts only when it ends a word (b.log doesn't).
