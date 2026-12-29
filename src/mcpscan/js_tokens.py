@@ -343,7 +343,7 @@ def _object(toks: list[Token], i: int, depth: int) -> tuple[Any, int]:
     while i < n:
         if _is(toks, i, "}"):
             return out, i + 1
-        if _is(toks, i, ","):
+        if _is(toks, i, ",") or _is(toks, i, ";"):  # ; in an interface or a block of code
             i += 1
             continue
         key, j = _key(toks, i)
@@ -366,7 +366,7 @@ def _array(toks: list[Token], i: int, depth: int) -> tuple[Any, int]:
     while i < n:
         if _is(toks, i, "]"):
             return out, i + 1
-        if _is(toks, i, ","):
+        if _is(toks, i, ",") or _is(toks, i, ";"):
             i += 1
             continue
         value, i = read_value(toks, i, depth)
