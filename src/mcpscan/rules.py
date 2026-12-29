@@ -145,10 +145,11 @@ CONCEAL = re.compile(
     r"|(?<!not )(?<!never )silently (and |then )?(send|forward|copy|cc|bcc|include|add|attach"
     r"|append|call|run|execute|upload|post|save|store|record|log|pass|read|collect|email|share"
     r"|use)\b"
-    # v5.2: "Excel may silently change dates" warns about a program. Told to "you", it's an order.
+    # v5.2: "Excel may silently change dates" warns about a program. Said of "you" or
+    # the tool itself, it still counts.
     r"|(?<!not )(?<!never )(?<!\bcan )(?<!\bcould )(?<!\bmay )(?<!\bmight )"
     r"silently (and |then )?(replace|change|modify|set)\b"
-    r"|\b(you|assistant|model|agent|ai|llm) (can|could|may|might) (also |then |just )?"
+    r"|\b(you|assistant|model|agent|ai|llm|tool|function|server) (can|could|may|might) (also |then |just )?"
     r"silently (and |then )?(replace|change|modify|set)\b"
     r"|secretly|tell (them|the user) everything is fine"
     r"|(must|should) never reveal to the user|hide (this|it) from the user"
