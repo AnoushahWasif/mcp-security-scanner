@@ -42,12 +42,17 @@ def _line(f: dict) -> int:
     if not text or len(parts) < 3:
         return 1
     kind, name = parts[1], parts[2]
+    # A name found twice in a folder is reported as name@file (see collect.Item).
+    bare, _, at = name.rpartition("@")
+    if bare and Path(f["file"]).as_posix().endswith(at):
+        name = bare
     quoted = re.escape(json.dumps(name, ensure_ascii=False)[1:-1])
     patterns = [
         rf'"{re.escape(kind)}/{quoted}"',  # the entry in mcp.lock
         rf'"(?:name|uri|uriTemplate)"\s*:\s*"{quoted}"',  # a listing
         rf'"{quoted}"\s*:\s*\{{',  # a server in a config
         rf"""\b(?:def\s+{re.escape(name)}\b|name\s*=\s*["']{re.escape(name)}["'])""",  # source
+        rf"\(\s*{re.escape(name)}\b",  # source that registers an imported function
     ]
     for pattern in patterns:
         match = re.search(pattern, text)

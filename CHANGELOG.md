@@ -23,6 +23,7 @@
 - Rules v4 on MCPTox, 485 published poisoned tools the rules had never seen: 21 caught (4%). Cisco mcp-scanner (YARA): 98 (20%).
 
 **Added**
+- `mcpscan scan FOLDER` (and `lock`, `inventory`) reads a server's source folder as one server and follows imports between its own files, without running anything. Tests and examples are left out unless the server imports them. Two different tools with one name are both scanned, and named `tool@file`.
 - Rules v5: a tool that orders a call to a tool its server doesn't have (MCP-XTL-003), or changes what such a tool is called with (MCP-XTL-004), is poisoned. A tool scanned without the rest of its server can set off MCP-XTL-003, and the message says so.
 - A box on the results page to scan pasted text in the browser, with the same Python code.
 - `scan` ends with a plain verdict, also in `--json`.

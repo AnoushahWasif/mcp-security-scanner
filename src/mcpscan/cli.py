@@ -1,6 +1,7 @@
 """mcpscan command line.
 
 mcpscan scan FILE... [--guard] [--judge B]     findings in listings, server source or configs
+mcpscan scan FOLDER                             the same for a server's whole source folder
 mcpscan scan FILE... --lock mcp.lock            also fail on definitions changed since locked
 mcpscan scan FILE... --sarif out.sarif          also write SARIF for GitHub code scanning
 mcpscan lock FILE... [-o mcp.lock]              pin every definition's hash
@@ -12,7 +13,7 @@ mcpscan capture --image IMG --name N -- CMD...  list a server's tools inside Doc
 import argparse
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from mcpscan import (
@@ -25,6 +26,7 @@ from mcpscan import (
     judge,
     live,
     lock,
+    project,
     rules,
     sarif,
 )
@@ -119,14 +121,84 @@ def load(path: Path) -> Loaded:
     return loaded
 
 
+CONFIG_NAMES = {".mcp.json", "mcp.json", "claude_desktop_config.json"}
+
+
+def load_folder(folder: Path) -> list[tuple[Path, Loaded]]:
+    """Each file of a server's source folder that has something in it, read as one server."""
+    server = folder.resolve().name or "server"
+    whole = Loaded()  # what's true of the folder and not of one file
+    loaded: dict[Path, Loaded] = {}
+    try:
+        files, links = project.walk(folder)
+        python = project.Project(folder, [f for f in files if f.suffix == ".py"])
+    except (CollectError, OSError) as exc:
+        whole.errors.append(str(exc))
+        return [(folder, whole)]
+    for path, error in python.errors.items():
+        loaded[path] = Loaded(errors=[error])
+    left_out = 0
+    for path in files:
+        if path.name.lower() in CONFIG_NAMES:
+            loaded[path] = load(path)
+        elif path in python.scopes or path.suffix in extract_ts.SUFFIXES:
+            if path not in python.scopes and project.is_side_file(path, folder):
+                left_out += 1
+                continue
+            one = loaded[path] = Loaded()
+            try:
+                if path in python.scopes:
+                    listing = python.listing(path, server)
+                else:
+                    listing = extract_ts.extract_file(path, server)
+                one.unread = listing.get("unread", [])
+                one.items = collect.parse_listing(listing, server=server)
+            except (CollectError, OSError) as exc:
+                one.errors.append(str(exc))
+        elif path.suffix == ".py" and path not in python.errors:
+            left_out += 1
+    if left_out:
+        whole.skipped.append(f"{left_out} test and example files weren't scanned")
+    if links:
+        whole.skipped.append(f"{links} links to other places weren't followed")
+    _tell_apart(loaded, folder)
+    if sum(len(one.items) for one in loaded.values()) > collect.MAX_ITEMS:
+        whole.errors.append(f"more than {collect.MAX_ITEMS} items in {server}")
+    return [(folder, whole), *loaded.items()]
+
+
+def _tell_apart(loaded: dict[Path, Loaded], folder: Path) -> None:
+    """The same definition in two files counts once. Two different ones with one name are both
+    kept, each named after its file, because either could be the one the model gets."""
+    first: dict[str, set[str]] = {}
+    for one in loaded.values():
+        fresh = []
+        for item in one.items:
+            hashes = first.setdefault(item.ref, set())
+            if item.sha256 not in hashes:
+                hashes.add(item.sha256)
+                fresh.append(item)
+        one.items = fresh
+    for path, one in loaded.items():
+        where = path.relative_to(folder).as_posix()
+        one.items = [replace(i, file=where) if len(first[i.ref]) > 1 else i for i in one.items]
+
+
+def load_all(paths: list[Path]) -> list[tuple[Path, Loaded]]:
+    return [
+        pair
+        for path in paths
+        for pair in (load_folder(path) if path.is_dir() else [(path, load(path))])
+    ]
+
+
 def load_definitions(paths: list[Path]) -> list:
     """Items only, for commands that need every definition or nothing."""
     items = []
-    for path in paths:
-        loaded = load(path)
+    for path, loaded in load_all(paths):
         if loaded.errors:
             raise CollectError(loaded.errors[0])
-        if loaded.is_config and not loaded.items:
+        if loaded.is_config and not loaded.items and path in paths:
             raise CollectError(f"{path.name} is a client config with no tool definitions in it")
         items += loaded.items
     return items
@@ -134,8 +206,7 @@ def load_definitions(paths: list[Path]) -> list:
 
 def inventory(paths: list[Path]) -> dict:
     report: dict = {"listings": [], "configs": [], "skipped": [], "errors": []}
-    for path in paths:
-        loaded = load(path)
+    for path, loaded in load_all(paths):
         for server in loaded.servers:
             report["configs"].append(
                 {
@@ -150,7 +221,7 @@ def inventory(paths: list[Path]) -> dict:
         by_server: dict[str, list] = {}
         for item in loaded.items:
             by_server.setdefault(item.server, []).append(item)
-        if not by_server and not loaded.is_config and not loaded.errors:
+        if not by_server and not loaded.is_config and not loaded.errors and path.suffix == ".json":
             by_server[path.stem] = []  # an empty listing is still a listing
         for name, items in by_server.items():
             counts: dict[str, int] = {}
@@ -170,6 +241,7 @@ def inventory(paths: list[Path]) -> dict:
 
 
 MAX_NAMED = 5  # unread texts named per file before "and N more"
+MAX_NAMED_FILES = 10
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
@@ -190,8 +262,7 @@ def scan(
 ) -> dict:
     items, servers, skipped, unread, errors = [], [], [], [], []
     origin: dict[str, str] = {}  # finding ref -> the file it came from, for SARIF locations
-    for path in paths:
-        loaded = load(path)
+    for path, loaded in load_all(paths):
         servers += loaded.servers
         items += loaded.items
         origin.update({f"{s.source}/config/{s.name}": str(path) for s in loaded.servers})
@@ -260,9 +331,12 @@ def print_text(report: dict) -> None:
     by_file: dict[str, list[str]] = {}
     for u in report["unread"]:
         by_file.setdefault(u["file"], []).append(u["what"])
-    for file, missing in by_file.items():
+    for file, missing in list(by_file.items())[:MAX_NAMED_FILES]:
         more = f" and {len(missing) - MAX_NAMED} more" if len(missing) > MAX_NAMED else ""
         print(f"NOTE   {file}: couldn't read {'; '.join(missing[:MAX_NAMED])}{more}")
+    if len(by_file) > MAX_NAMED_FILES:
+        rest = len(by_file) - MAX_NAMED_FILES
+        print(f"NOTE   {rest} more files have text that couldn't be read (all are in --json)")
     for e in report["errors"]:
         print(f"ERROR  {e['file']}: {e['error']}")
     counts = {}

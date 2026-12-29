@@ -49,10 +49,16 @@ class Item:
     texts: tuple[Text, ...]
     definition: dict = field(repr=False, compare=False)
     sha256: str = ""
+    file: str = ""  # only when a folder defines this name more than once, to tell them apart
+
+    @property
+    def key(self) -> str:
+        """The item's name inside its server, as reports and mcp.lock use it."""
+        return f"{self.kind}/{self.name}" + (f"@{self.file}" if self.file else "")
 
     @property
     def ref(self) -> str:
-        return f"{self.server}/{self.kind}/{self.name}"
+        return f"{self.server}/{self.key}"
 
 
 def definition_hash(definition: dict) -> str:
