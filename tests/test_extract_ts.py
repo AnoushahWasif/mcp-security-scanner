@@ -1,4 +1,5 @@
 import contextlib
+import random
 import time
 
 import pytest
@@ -328,3 +329,36 @@ def test_one_big_constant_used_many_times_stays_quick():
 def test_extraction_stops_past_what_collect_accepts():
     out = extract_source("server.tool('t', 'd', {}, f);\n" * 5000, "x")
     assert len(out["tools"]) == 2001
+
+
+INTERFACE = "interface Tool {\n  name: string;\n  inputSchema: object;\n}\n"
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        INTERFACE,
+        "type T = { name: string; inputSchema: { a: string; b: number } };",
+        "const x = { inputSchema: [a; b] };",
+        "server.tool('t', { a; b }, [c; d]);",
+        "function f() { const inputSchema: X = y; return { inputSchema: z; }; }",
+    ],
+)
+def test_semicolons_inside_brackets_do_not_hang(src):
+    out = extract_source(src + "\nserver.tool('add', 'Adds.', {}, f);", "x")
+    assert by_name(out["tools"])["add"]["description"] == "Adds."
+
+
+@pytest.mark.parametrize("src", ["server.tool({a:", "server.tool('t', {a: ", "server.tool('t', ["])
+def test_a_file_that_ends_in_the_middle_of_a_call(src):
+    assert extract_source(src, "x")["prompts"] == []
+
+
+def test_random_token_soup_always_ends():
+    pieces = ["{", "}", "[", "]", "(", ")", ",", ";", ":", "=", "+", ".", "...", "a", "'s'", "1"]
+    pieces += ["inputSchema:", "name:", "server.tool(", "const x =", "as", "=>", "`t${", "<", ">"]
+    rng = random.Random(134)
+    for _ in range(3000):
+        src = " ".join(rng.choices(pieces, k=rng.randint(1, 40)))
+        with contextlib.suppress(CollectError):
+            extract_source(src, "x")

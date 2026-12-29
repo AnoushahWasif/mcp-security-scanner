@@ -279,6 +279,8 @@ class Names:
     def _json_schema_call(self, value: Expr) -> int | None:
         """Where the `(` is, if the expression is `fromJsonSchema<T>(...)` and nothing more."""
         toks = self.toks
+        if value.start == value.end:  # nothing there: the file ends in the middle of a call
+            return None
         if toks[value.start].value != "fromJsonSchema" or toks[value.end - 1].value != ")":
             return None
         i = value.start + 1

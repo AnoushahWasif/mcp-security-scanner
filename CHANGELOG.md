@@ -3,6 +3,7 @@
 ## Unreleased
 
 **Fixed**
+- A TypeScript interface with an `inputSchema` field, or any `;` inside brackets, made a scan run forever, and a file cut off in the middle of a call crashed it (#134).
 - Poison kept in a Python constant (`DESC = "..."`, `Names.ADD`, a shared schema piece, a Pydantic model) was read as empty and the scan said `NOTHING FOUND`. Names the file sets once are followed now. One value that isn't a literal no longer drops the whole schema, and a name that isn't a literal no longer drops the tool.
 - Text that can't be read from the Python source is listed, and the run ends with `PARTLY READ` instead of a clean verdict.
 - Python tools registered as plain dicts, `mcp.tool(fn)`, `mcp.tool()(fn)`, `mcp.add_tool(fn)` and `Tool.from_function(fn)` are found.
