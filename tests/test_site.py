@@ -47,6 +47,8 @@ def test_build_reads_only_from_the_given_reports_folder(tmp_path):
         "heldout-sealed-rules-v5.json",
         "dev-rules-v5.json",
         "dev-rules-v5.1.json",
+        "dev-rules-v5.2.json",
+        "test-rules-v5.2-after-seeing.json",
         "test-rules-v5.1-after-seeing.json",
         "test-rules-v5.1-following-names-after-seeing.json",
         "test-rules-v5-after-seeing.json",
