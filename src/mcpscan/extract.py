@@ -50,6 +50,7 @@ class Reader:
                 self._call(node)
             elif isinstance(node, ast.Dict):
                 self._tool_dict(node)
+        self.unread |= dict.fromkeys(values.changes.lost_in(values.scope))
         if self.unread:
             self.out["unread"] = list(self.unread)
 
@@ -105,6 +106,7 @@ class Reader:
             self._function(DECORATORS[target.attr], fn, args, _kwargs(call) if call else {})
 
     def _function(self, key: str, fn: Function, args: list, kwargs: dict) -> None:
+        kwargs, _ = self.values.changed(fn, kwargs)
         name = (self._name(kwargs["name"]) if "name" in kwargs else None) or fn.name
         before = self.values.missed
         entry: dict = {"name": name, "description": self.values.docstring(fn)}
@@ -150,7 +152,9 @@ class Reader:
 
     def _call(self, call: ast.Call) -> None:
         name = called_name(call)
-        kwargs = _kwargs(call)
+        kwargs, unknown = self.values.changed(call, _kwargs(call))
+        if unknown and name == "Tool":
+            self.unread[f"a change to the tool on line {call.lineno}"] = None
         if name in {"FastMCP", "Server", "MCPServer"} and not _is_none(kwargs.get("instructions")):
             instructions = self._read(kwargs["instructions"], "the server instructions")
             if instructions:
@@ -222,12 +226,10 @@ class Reader:
         self._add("tools", entry)
 
     def _tool_dict(self, node: ast.Dict) -> None:
-        pairs = {
-            k.value: v
-            for k, v in zip(node.keys, node.values, strict=True)
-            if isinstance(k, ast.Constant) and isinstance(k.value, str)
-        }
+        pairs, unknown = self.values.changed(node, self.values.pairs(node))
         if "name" in pairs and "inputSchema" in pairs:
+            if unknown:
+                self.unread[f"a change to the tool on line {node.lineno}"] = None
             self._tool(pairs, node.lineno)
 
 

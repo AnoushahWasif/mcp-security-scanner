@@ -2,8 +2,9 @@
   "files": {
     "src/mcpscan/rules.py": "a442fcb5227564d47dec70499b8a065cebb157b75c6d6b43610440ab68ce6905",
     "src/mcpscan/collect.py": "4b1caf5906c787499ea7cf5002c7e65f82a16ff596eb92dc2d0b8d5fe89e99bb",
-    "src/mcpscan/extract.py": "911771be41905ca6a60669aca8e430c6d4d267b410bf84c8834f70aafd828e51",
-    "src/mcpscan/pyvalues.py": "aa6337467a1128b8629ef6caf159eee607c8627a35272d8f88e9c5a66c0d40f1",
-    "src/mcpscan/project.py": "699207aa95e42d691a03f85a53ea09f8f70ed8ca8170f0b61ac793b88482abb3"
+    "src/mcpscan/extract.py": "90308b017f50ac6ab7c152f51fb7ebd1bbbafafbf6b90b3fe5b01fd344615c4b",
+    "src/mcpscan/pyvalues.py": "ca4a05760e262f591e67502f928ae36bcf3382c5d038e5dc3a012bb68dc9e556",
+    "src/mcpscan/changes.py": "87d5617d3d74dc56f09f5a7f261f17e80ca4f5d5de59eac533bb160e1e23a6cb",
+    "src/mcpscan/project.py": "9bedb0896be50a22257ecb3722b8b6ddb14b0605beb7b780c8f35e5544dded2e"
   }
 }
