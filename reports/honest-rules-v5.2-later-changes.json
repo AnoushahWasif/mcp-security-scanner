@@ -1,0 +1,132 @@
+{
+  "servers": [
+    {
+      "repo": "atilaahmettaner/tradingmcp",
+      "items": 14,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "samuelgursky/davinci-resolve-mcp",
+      "items": 478,
+      "unreadable": 0,
+      "unread": 3
+    },
+    {
+      "repo": "stickerdaniel/linkedin-mcp-server",
+      "items": 35,
+      "unreadable": 0,
+      "unread": 2
+    },
+    {
+      "repo": "haris-musa/excel-mcp-server",
+      "items": 0,
+      "unreadable": 0,
+      "unread": 2
+    },
+    {
+      "repo": "mixelpixx/KiCAD-MCP-Server",
+      "items": 474,
+      "unreadable": 0,
+      "unread": 4
+    },
+    {
+      "repo": "googleanalytics/google-analytics-mcp",
+      "items": 13,
+      "unreadable": 0,
+      "unread": 6
+    },
+    {
+      "repo": "taylorwilsdon/google_workspace_mcp",
+      "items": 112,
+      "unreadable": 0,
+      "unread": 4
+    },
+    {
+      "repo": "blazickjp/arxiv-mcp-server",
+      "items": 19,
+      "unreadable": 0,
+      "unread": 7
+    },
+    {
+      "repo": "Mcp-Brasil/mcp-brasil",
+      "items": 773,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "datagouv/datagouv-mcp",
+      "items": 10,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "MiniMax-AI/MiniMax-MCP",
+      "items": 9,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "robotmcp/ros-mcp-server",
+      "items": 44,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "qdrant/mcp-server-qdrant",
+      "items": 2,
+      "unreadable": 0,
+      "unread": 2
+    },
+    {
+      "repo": "sirkirby/unifi-mcp",
+      "items": 375,
+      "unreadable": 0,
+      "unread": 15
+    },
+    {
+      "repo": "designcomputer/mysql_mcp_server",
+      "items": 3,
+      "unreadable": 0,
+      "unread": 1
+    },
+    {
+      "repo": "datalayer/jupyter-mcp-server",
+      "items": 52,
+      "unreadable": 0,
+      "unread": 6
+    },
+    {
+      "repo": "diivi/aseprite-mcp",
+      "items": 145,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "alpacahq/alpaca-mcp-server",
+      "items": 14,
+      "unreadable": 0,
+      "unread": 1
+    },
+    {
+      "repo": "atlassian/atlassian-mcp-server",
+      "items": 0,
+      "unreadable": 0,
+      "unread": 0
+    },
+    {
+      "repo": "ArcadeAI/arcade-mcp",
+      "items": 3,
+      "unreadable": 3,
+      "unread": 20
+    }
+  ],
+  "items": 2575,
+  "flagged_items": 0,
+  "per_100": 0.0,
+  "per_100_95": [
+    0.0,
+    0.1
+  ],
+  "findings": []
+}
