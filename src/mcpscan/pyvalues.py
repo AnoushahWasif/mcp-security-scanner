@@ -7,16 +7,19 @@ couldn't read instead of treating it as empty.
 
 A name imported from another file is followed only when that file is one of the modules handed
 in (see project.py). Every node remembers the file it came from, so a name is always looked up
-where it was written.
+where where it was written.
+
+Text that the source changes later is read along with the first text (see changes.py).
 """
 
 import ast
 import inspect
 import textwrap
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Protocol
 
-from mcpscan.collect import MAX_FILE_BYTES, CollectError
+from mcpscan.changes import UPDATE, Budget, Changes, Write, writes_in
 
 UNKNOWN = object()
 HOLE = "{…}"
@@ -64,11 +67,28 @@ class Modules(Protocol):
     """How imports are found. project.Project is the real one; a lone file has none."""
 
     set_later: set[str]
+    changes: Changes
 
     def scope(self, module: Module) -> "Scope | None": ...
     def find(self, scope: "Scope", wanted: Import) -> Module | None: ...
     def child(self, module: Module, name: str) -> Module | None: ...
     def docs_for(self, name: str) -> list[tuple["Scope", ast.AST, ast.AST]]: ...
+
+
+class Names:
+    """Every value the names of one function (or of the file, outside functions) are ever given.
+
+    Only changes.py uses this: a change can land on any of them, while reading a text needs a
+    name that has a single value."""
+
+    def __init__(self):
+        self.values: dict[str, list[ast.AST]] = {}
+        self.looped: dict[str, list[ast.AST]] = {}
+        self.params: dict[str, tuple[Function, int]] = {}
+        self.elsewhere: set[str] = set()  # `global x`
+
+    def __contains__(self, name: str) -> bool:
+        return any(name in d for d in (self.values, self.looped, self.params, self.elsewhere))
 
 
 class Scope:
@@ -91,9 +111,19 @@ class Scope:
         self.docs: list[tuple[ast.AST, ast.AST]] = []  # `fn.__doc__ = text`
         self.found: dict = {}  # where each name leads, worked out once
         self.from_stars: dict[str, Scope | None] | None = None
+        self.writes: list[Write] = []
+        self.calls: dict[str, list[ast.Call]] = {}
+        self.on_self: dict[str, list[ast.AST]] = {}
+        self.names: dict[int, Names] = {id(tree): Names()}
+        self.filled_in: dict[str, list[Names]] = {}  # by functions, after `global x`
+        tree.within = ()
         for node in ast.walk(tree):
             node.scope = self
             self._collect(node)
+            self._collect_changes(node)
+            for child in ast.iter_child_nodes(node):
+                # Defaults and decorators belong outside, but a name too many does no harm here.
+                child.within = (*node.within, node) if isinstance(node, Function) else node.within
 
     def _collect(self, node: ast.AST) -> None:
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store | ast.Del):
@@ -135,8 +165,6 @@ class Scope:
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     self.assigned[target.id] = node.value
-                elif isinstance(target, ast.Attribute) and target.attr == "__doc__":
-                    self.docs.append((target.value, node.value))
         elif isinstance(node, ast.AnnAssign | ast.NamedExpr):
             if isinstance(node.target, ast.Name) and node.value is not None:
                 self.assigned[node.target.id] = node.value
@@ -145,20 +173,52 @@ class Scope:
         ):
             self.loops[node.target.id] = node.iter
 
+    def _collect_changes(self, node: ast.AST) -> None:
+        for write in writes_in(node):
+            self.writes.append(write)
+            if write.key == "__doc__":
+                self.docs.append((write.target, write.value))
+        if isinstance(node, Function):
+            self.names[id(node)] = Names()
+            for index, arg in enumerate(node.args.posonlyargs + node.args.args):
+                self.names[id(node)].params[arg.arg] = (node, index)
+            for arg in node.args.kwonlyargs:
+                self.names[id(node)].params[arg.arg] = (node, -1)
+            return
+        names = self.names[id(node.within[-1] if node.within else self.tree)]
+        if isinstance(node, ast.Global | ast.Nonlocal):
+            names.elsewhere.update(node.names)
+            for name in node.names:
+                self.filled_in.setdefault(name, []).append(names)
+        elif isinstance(node, ast.Assign | ast.AnnAssign | ast.NamedExpr) and node.value:
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                if isinstance(target, ast.Tuple | ast.List):  # first, second = TOOLS
+                    for name in _names_in(target):
+                        names.looped.setdefault(name.id, []).append(node.value)
+                elif isinstance(target, ast.Name):
+                    names.values.setdefault(target.id, []).append(node.value)
+                elif isinstance(target, ast.Attribute) and _is_name(target.value, "self"):
+                    self.on_self.setdefault(target.attr, []).append(node.value)
+        elif isinstance(node, ast.For | ast.AsyncFor | ast.comprehension):
+            for name in _names_in(node.target):
+                names.looped.setdefault(name.id, []).append(node.iter)
+        elif isinstance(node, ast.Call):
+            self.calls.setdefault(called_name(node), []).append(node)
+
+    def names_at(self, node: ast.AST, name: str) -> list["Names"]:
+        """Where a name used at this node can get its values: its function, or the whole file."""
+        found = []
+        for function in reversed(getattr(node, "within", ())):
+            names = self.names[id(function)]
+            if name in names:
+                found.append(names)
+                if name not in names.elsewhere:
+                    return found
+        # A function can also fill in a file's name after `global`.
+        return [*found, self.names[id(self.tree)], *self.filled_in.get(name, [])]
+
     def _bind(self, name: str) -> None:
         self.bound[name] = self.bound.get(name, 0) + 1
-
-
-class Budget:
-    """Names can point at names that repeat names. This caps the text and the time that takes."""
-
-    def __init__(self, left: int = 2 * MAX_FILE_BYTES):
-        self.left = left
-
-    def spend(self, amount: int) -> None:
-        self.left -= amount
-        if self.left < 0:
-            raise CollectError("the names in the source expand to more text than the cap")
 
 
 class Values:
@@ -168,8 +228,17 @@ class Values:
         self.modules = modules
         self._following: set[int] = set()
         self._spend = (budget or Budget()).spend
+        self._items: dict[int, ast.AST] = {}
+        self._joint: dict[tuple[int, ...], ast.AST] = {}
+        self._first: dict[int, ast.AST | None] = {}  # what a changed value was before
+        self.changes: Changes | None = None
+        self.changes = modules.changes if modules else Changes([scope], self)
+        self._items.clear()  # looked up before all the changes were known
 
-    def _home(self, node) -> Scope:
+    def spend_node(self, count: int = 1) -> None:
+        self._spend(NODE_COST * count)
+
+    def home(self, node) -> Scope:
         # Nodes made here, such as the dict for dict(a=1), have no file of their own.
         return getattr(node, "scope", self.scope)
 
@@ -191,7 +260,7 @@ class Values:
             if self.modules is None:
                 return None
             if not count:
-                other = self._star(scope, name)
+                other = self.star(scope, name)
                 if other is None:
                     return None
                 scope = other
@@ -207,9 +276,9 @@ class Values:
         return None
 
     def _has(self, scope: Scope, name: str) -> bool:
-        return name in scope.bound or self._star(scope, name) is not None
+        return name in scope.bound or self.star(scope, name) is not None
 
-    def _star(self, scope: Scope, name: str) -> Scope | None:
+    def star(self, scope: Scope, name: str) -> Scope | None:
         """The one file a name can come from through `from x import *`."""
         if self.modules is None or name.startswith("_"):
             return None
@@ -232,7 +301,7 @@ class Values:
     def _where(self, node) -> tuple[Scope, str] | Module | None:
         """The file and name a reference means: `x`, or `module.x`."""
         if isinstance(node, ast.Name):
-            return self._find(self._home(node), node.id)
+            return self._find(self.home(node), node.id)
         if isinstance(node, ast.Attribute) and self.modules is not None:
             module = self._where(node.value)
             if not isinstance(module, Module):
@@ -243,17 +312,27 @@ class Values:
             return None if node.attr in self.modules.set_later else self._find(scope, node.attr)
         return None
 
+    def module_scope(self, node) -> Scope | None:
+        module = self._where(node) if isinstance(node, ast.Name | ast.Attribute) else None
+        return self.modules.scope(module) if isinstance(module, Module) else None
+
     def is_imported(self, name: ast.Name) -> bool:
-        return name.id in self._home(name).imports
+        return name.id in self.home(name).imports
 
     def is_module(self, node) -> bool:
         """`import x` made this name, so it's a module and not an object like `mcp`."""
-        wanted = self._home(node).imports.get(node.id) if isinstance(node, ast.Name) else None
+        wanted = self.home(node).imports.get(node.id) if isinstance(node, ast.Name) else None
         return wanted is not None and wanted.name is None
 
     def follow(self, node):
         """The expression a name stands for, or the node itself if that isn't certain."""
         for _ in range(20):
+            if isinstance(node, ast.Subscript):
+                item = self._item(node)
+                if item is node:
+                    return node
+                node = item
+                continue
             if not isinstance(node, ast.Name | ast.Attribute):
                 return node
             where = self._where(node)
@@ -266,11 +345,102 @@ class Values:
             node = target
         return node
 
+    def _item(self, node: ast.Subscript):
+        """What `TEXTS["add"]` or `TEXTS[0]` is, or the node itself if that isn't certain."""
+        if id(node) not in self._items:
+            self._items[id(node)] = node  # names that point at each other end here
+            with suppress(RecursionError):  # hundreds of names deep: listed as unread
+                self._items[id(node)] = self._look_up(node)
+        return self._items[id(node)]
+
+    def _look_up(self, node: ast.Subscript):
+        holder, key = self.follow(node.value), self.follow(node.slice)
+        if not isinstance(key, ast.Constant):
+            return node
+        if isinstance(holder, ast.Dict):
+            keys = [self.follow(k) for k in holder.keys]
+            if not all(isinstance(k, ast.Constant) for k in keys):
+                return node
+            found = [v for k, v in zip(keys, holder.values, strict=True) if k.value == key.value]
+        elif isinstance(holder, ast.List | ast.Tuple) and isinstance(key.value, int):
+            starred = any(isinstance(e, ast.Starred) for e in holder.elts)
+            found = [] if starred else holder.elts[key.value :][:1]
+        else:
+            return node
+        written = self.changes.of(holder) if self.changes else []
+        if any(k is UPDATE or isinstance(k, ast.AST) for k, _ in written):
+            return node
+        return (
+            self._both(found[-1] if found else None, [v for k, v in written if k == key.value])
+            or node
+        )
+
+    def _both(self, first, later: list):
+        """One expression for a value and what it's changed to."""
+        if not later:
+            return first
+        options = [first, *later] if first is not None else later
+        mark = tuple(map(id, options))
+        if mark not in self._joint:
+            self._joint[mark] = ast.BoolOp(op=ast.Or(), values=options)
+            self._first[id(self._joint[mark])] = first
+        return self._joint[mark]
+
+    def pairs(self, node, inside: frozenset = frozenset()) -> dict[str, ast.AST]:
+        """The keys and values of a dict, with {**shared} filled in where it can be.
+
+        `dict(shared, a=1)` and `shared | {"a": 1}` are dicts too."""
+        node = self.follow(node)
+        if id(node) in inside:
+            return {}
+        inside |= {id(node)}
+        self.spend_node()
+        out: dict[str, ast.AST] = {}
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            return self.pairs(node.left, inside) | self.pairs(node.right, inside)
+        if isinstance(node, ast.Call) and called_name(node) == "dict":
+            for shared in node.args[:1]:
+                out = self.pairs(shared, inside)
+            return out | {k.arg: k.value for k in node.keywords if k.arg}
+        if not isinstance(node, ast.Dict):
+            return {}
+        for key, value in zip(node.keys, node.values, strict=True):
+            self.spend_node()
+            if key is None:
+                out |= self.pairs(value, inside)
+            elif isinstance(key, ast.Constant) and isinstance(key.value, str):
+                out[key.value] = value
+        return out
+
+    def changed(self, node, pairs: dict[str, ast.AST]) -> tuple[dict[str, ast.AST], bool]:
+        """A tool's fields with the later changes added, and whether one couldn't be followed."""
+        later: dict[str, list[ast.AST]] = {}
+        unknown = False
+        for key, value in self.changes.of(node):
+            if key is UPDATE:
+                more = self.follow(value)
+                if isinstance(more, ast.Dict):
+                    for name, new in self.pairs(more).items():
+                        later.setdefault(name, []).append(new)
+                else:
+                    unknown = True
+            elif isinstance(key, str):
+                later.setdefault(key, []).append(value)
+            else:
+                unknown = True
+        if "name" in pairs and "name" in later:
+            # A tool has one name. A new one that isn't fully known is usually a prefix.
+            before = self.missed
+            names = [n for n in later.pop("name") if self.text(n) and self.missed == before]
+            self.missed = before
+            pairs = pairs | ({"name": names[-1]} if names else {})
+        return pairs | {k: self._both(pairs.get(k), v) for k, v in later.items()}, unknown
+
     def _class_constant(self, node: ast.Attribute):
         if node.attr == "value" and isinstance(node.value, ast.Attribute):
             node = node.value  # an enum member: Names.ADD.value
         cls = self.class_of(node.value)
-        if cls is None or node.attr in self._home(cls).set_later:
+        if cls is None or node.attr in self.home(cls).set_later:
             return None
         if self.modules is not None and node.attr in self.modules.set_later:
             return None
@@ -284,13 +454,16 @@ class Values:
 
     def docstring(self, fn: Function) -> str:
         """The docstring, and anything the source sets `fn.__doc__` to."""
-        home = self._home(fn)
+        home = self.home(fn)
         texts = [ast.get_docstring(fn)]
         texts += [self.text(value) for target, value in home.docs if _named(target) == fn.name]
+        for key, value in self.changes.of(fn):  # through another name for the function
+            if key == "__doc__":
+                texts.append(self.text(value))
         for scope, target, value in self.modules.docs_for(fn.name) if self.modules else []:
             if scope is not home and fn in self._function(target):
                 texts.append(self.text(value))
-        return "\n".join(t for t in texts if t)
+        return "\n".join(dict.fromkeys(t for t in texts if t))
 
     def class_of(self, node) -> ast.ClassDef | None:
         where = self._where(node)
@@ -298,11 +471,18 @@ class Values:
 
     def functions_of(self, node) -> list[Function]:
         """The functions a reference means: `fn`, `module.fn`, `self.fn`, or a loop over some."""
-        home = self._home(node)
+        home = self.home(node)
         if isinstance(node, ast.Name) and node.id in home.loops and home.bound[node.id] == 1:
             options = self.follow(home.loops[node.id])
             if isinstance(options, ast.List | ast.Tuple | ast.Set):
-                return [f for o in options.elts for f in self._function(o)]
+                elements = list(options.elts)
+                for key, value in self.changes.of(options):
+                    more = self.follow(value) if key is UPDATE else None
+                    if isinstance(more, ast.List | ast.Tuple | ast.Set):
+                        elements += more.elts
+                    elif more is None:
+                        elements.append(value)
+                return [f for o in elements for f in self._function(o)]
             return []
         return self._function(node)
 
@@ -312,7 +492,7 @@ class Values:
         if isinstance(where, tuple):
             return where[0].functions.get(where[1], [])
         if isinstance(node, ast.Attribute) and _is_name(node.value, "self"):
-            found = self._home(node).functions.get(node.attr, [])
+            found = self.home(node).functions.get(node.attr, [])
             return found if len(found) == 1 else []
         return []
 
@@ -328,10 +508,10 @@ class Values:
     def value(self, node):
         """A JSON-like value. Unknown parts of a dict or list are left out and counted."""
         target = self.follow(node)
-        if target is node:
-            return self._read(node)
         if id(target) in self._following:
-            return self._miss()  # names that point at each other
+            # `T["d"] = T["d"] + "more"` means the text T["d"] had before.
+            first = self._first.get(id(target))
+            return self._miss() if first is None else self.value(first)
         self._following.add(id(target))
         try:
             return self._read(target)
@@ -351,6 +531,9 @@ class Values:
             left = self.value(node.left)
             self.missed += 1  # the values put in are run-time ones
             return left if isinstance(left, str) else UNKNOWN
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            sides = [v for v in map(self.value, [node.left, node.right]) if isinstance(v, dict)]
+            return self._merged(sides[0], sides[-1]) if sides else self._miss()
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             number = self.value(node.operand)
             return -number if isinstance(number, int | float) else self._miss()
@@ -358,16 +541,61 @@ class Values:
             # Either side can reach the model, so both are read.
             options = [node.body, node.orelse] if isinstance(node, ast.IfExp) else node.values
             values = [v for v in map(self.value, options) if v is not UNKNOWN and v is not None]
-            if len(values) > 1 and all(isinstance(v, str) for v in values):
-                return self._joined(values, "\n")
-            return values[0] if values else self._miss()
+            if not values:
+                return self._miss()
+            both = values[0]
+            for value in values[1:]:
+                if type(value) is type(both):
+                    both = self._merged(both, value)
+            return both
         if isinstance(node, ast.Dict):
             return self._dict(node)
         if isinstance(node, ast.List | ast.Tuple | ast.Set):
-            return self._list(node.elts)
+            return self._list(node.elts) + self._added(node)
         if isinstance(node, ast.Call):
             return self._call(node)
         return self._miss()
+
+    def _merged(self, old, new):
+        """Two values that can both reach the model."""
+        if isinstance(old, str) and isinstance(new, str):
+            self._spend(len(old) + len(new))
+            return old if new in old else new if old in new else f"{old}\n{new}"
+        if isinstance(old, dict) and isinstance(new, dict):
+            self._spend(NODE_COST * (len(old) + len(new)))
+            return old | {k: self._merged(old[k], v) if k in old else v for k, v in new.items()}
+        if isinstance(old, list) and isinstance(new, list):
+            self._spend(NODE_COST * (len(old) + len(new)))
+            return old + new
+        return old if isinstance(old, str | dict | list) else new
+
+    def _apply(self, node, out: dict) -> dict:
+        """The changes made to a dict after it was written down."""
+        for key, value in self.changes.of(node):
+            before = self.missed
+            new = self.value(value)
+            if key is UPDATE:
+                out = self._merged(out, new) if isinstance(new, dict) else out
+                continue
+            if isinstance(key, ast.AST):
+                self.missed += isinstance(new, str | dict | list)
+                key = HOLE
+            elif key in NOT_TEXT:
+                self.missed = before
+            if new is not UNKNOWN and key is not None:
+                out[str(key)] = self._merged(out.get(str(key)), new)
+        return out
+
+    def _added(self, node) -> list:
+        """What is put into a list after it was written down."""
+        out = []
+        for key, value in self.changes.of(node):
+            new = self.value(value)
+            if key is UPDATE:
+                out += new if isinstance(new, list) else []
+            elif new is not UNKNOWN:
+                out.append(new)
+        return out
 
     def _constant(self, value):
         if isinstance(value, str):
@@ -425,7 +653,7 @@ class Values:
                 self.missed = before
             if value is not UNKNOWN:
                 out[str(key)] = value
-        return out
+        return self._apply(node, out)
 
     def _list(self, nodes) -> list:
         out = []
@@ -440,9 +668,12 @@ class Values:
     def _call(self, node: ast.Call):
         name = called_name(node)
         method_of = node.func.value if isinstance(node.func, ast.Attribute) else None
-        if name == "dict" and not node.args:
+        if name == "dict" and method_of is None and len(node.args) < 2:
             keys = [ast.Constant(k.arg) if k.arg else None for k in node.keywords]
-            return self._dict(ast.Dict(keys=keys, values=[k.value for k in node.keywords]))
+            made = self._dict(ast.Dict(keys=keys, values=[k.value for k in node.keywords]))
+            shared = self.value(node.args[0]) if node.args else None
+            made = self._merged(shared, made) if isinstance(shared, dict) else made
+            return self._apply(node, made)
         if name in {"model_json_schema", "schema"} and method_of is not None:
             cls = self.class_of(method_of)
             return self.model_schema(cls) if cls else self._miss()

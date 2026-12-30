@@ -3,6 +3,8 @@
 ## Unreleased
 
 **Fixed**
+- Python text that is changed after it's written down (`TOOLS[0]["description"] = "..."`, `.update()`, `.append()`, `tool.description = ...`, in a loop or from another file) is read as well as the first text. The scan used to read only the first one, without a warning. A change that can't be read or matched to a tool is listed as unread (#138).
+- `{**shared, "description": "..."}` and `TEXTS["add"]` are followed in Python source.
 - A TypeScript interface with an `inputSchema` field, or any `;` inside brackets, made a scan run forever, and a file cut off in the middle of a call crashed it (#134).
 - Poison kept in a Python constant (`DESC = "..."`, `Names.ADD`, a shared schema piece, a Pydantic model) was read as empty and the scan said `NOTHING FOUND`. Names the file sets once are followed now. One value that isn't a literal no longer drops the whole schema, and a name that isn't a literal no longer drops the tool.
 - Text that can't be read from the Python source is listed, and the run ends with `PARTLY READ` instead of a clean verdict.

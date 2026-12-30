@@ -13,9 +13,10 @@ import ast
 import os
 from pathlib import Path
 
+from mcpscan.changes import Budget, Changes
 from mcpscan.collect import CollectError
 from mcpscan.extract import parse, read, source_of
-from mcpscan.pyvalues import Budget, Import, Module, Scope, Values
+from mcpscan.pyvalues import Import, Module, Scope, Values
 
 MAX_FILES = 5000
 MAX_SOURCE_BYTES = 16 * 1024 * 1024
@@ -80,6 +81,11 @@ class Project:
             for target, value in scope.docs:
                 name = getattr(target, "attr", getattr(target, "id", ""))
                 self._docs.setdefault(name, []).append((scope, target, value))
+
+        self.changes: Changes | None = None
+        if self.scopes:
+            first = Values(next(iter(self.scopes.values())), self, self._budget)
+            self.changes = Changes(list(self.scopes.values()), first)
 
     def _parse(self, path: Path) -> Scope | None:
         parts = path.relative_to(self._folder).with_suffix("").parts
