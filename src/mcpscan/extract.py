@@ -46,9 +46,9 @@ class Reader:
             if isinstance(node, Function):
                 for decorator in node.decorator_list:
                     self._decorated(node, decorator)
-            elif isinstance(node, ast.Call):
+            elif isinstance(node, ast.Call) and called_name(node) != "dict":
                 self._call(node)
-            elif isinstance(node, ast.Dict):
+            elif isinstance(node, ast.Dict | ast.Call | ast.BinOp):
                 self._tool_dict(node)
         self.unread |= dict.fromkeys(values.changes.lost_in(values.scope))
         if self.unread:
@@ -225,7 +225,7 @@ class Reader:
         self._annotations(kwargs, entry)
         self._add("tools", entry)
 
-    def _tool_dict(self, node: ast.Dict) -> None:
+    def _tool_dict(self, node: ast.Dict | ast.Call | ast.BinOp) -> None:
         pairs, unknown = self.values.changed(node, self.values.pairs(node))
         if "name" in pairs and "inputSchema" in pairs:
             if unknown:

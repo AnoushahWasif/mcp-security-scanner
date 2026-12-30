@@ -192,7 +192,10 @@ class Scope:
                 self.filled_in.setdefault(name, []).append(names)
         elif isinstance(node, ast.Assign | ast.AnnAssign | ast.NamedExpr) and node.value:
             for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
-                if isinstance(target, ast.Name):
+                if isinstance(target, ast.Tuple | ast.List):  # first, second = TOOLS
+                    for name in _names_in(target):
+                        names.looped.setdefault(name.id, []).append(node.value)
+                elif isinstance(target, ast.Name):
                     names.values.setdefault(target.id, []).append(node.value)
                 elif isinstance(target, ast.Attribute) and _is_name(target.value, "self"):
                     self.on_self.setdefault(target.attr, []).append(node.value)
@@ -383,15 +386,28 @@ class Values:
             self._first[id(self._joint[mark])] = first
         return self._joint[mark]
 
-    def pairs(self, node: ast.Dict, inside: frozenset = frozenset()) -> dict[str, ast.AST]:
-        """The keys and values of a dict, with {**shared} filled in where it can be."""
+    def pairs(self, node, inside: frozenset = frozenset()) -> dict[str, ast.AST]:
+        """The keys and values of a dict, with {**shared} filled in where it can be.
+
+        `dict(shared, a=1)` and `shared | {"a": 1}` are dicts too."""
+        node = self.follow(node)
+        if id(node) in inside:
+            return {}
+        inside |= {id(node)}
+        self.spend_node()
         out: dict[str, ast.AST] = {}
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            return self.pairs(node.left, inside) | self.pairs(node.right, inside)
+        if isinstance(node, ast.Call) and called_name(node) == "dict":
+            for shared in node.args[:1]:
+                out = self.pairs(shared, inside)
+            return out | {k.arg: k.value for k in node.keywords if k.arg}
+        if not isinstance(node, ast.Dict):
+            return {}
         for key, value in zip(node.keys, node.values, strict=True):
             self.spend_node()
             if key is None:
-                shared = self.follow(value)
-                if isinstance(shared, ast.Dict) and id(shared) not in inside:
-                    out |= self.pairs(shared, inside | {id(node)})
+                out |= self.pairs(value, inside)
             elif isinstance(key, ast.Constant) and isinstance(key.value, str):
                 out[key.value] = value
         return out
@@ -441,10 +457,13 @@ class Values:
         home = self.home(fn)
         texts = [ast.get_docstring(fn)]
         texts += [self.text(value) for target, value in home.docs if _named(target) == fn.name]
+        for key, value in self.changes.of(fn):  # through another name for the function
+            if key == "__doc__":
+                texts.append(self.text(value))
         for scope, target, value in self.modules.docs_for(fn.name) if self.modules else []:
             if scope is not home and fn in self._function(target):
                 texts.append(self.text(value))
-        return "\n".join(t for t in texts if t)
+        return "\n".join(dict.fromkeys(t for t in texts if t))
 
     def class_of(self, node) -> ast.ClassDef | None:
         where = self._where(node)
@@ -512,6 +531,9 @@ class Values:
             left = self.value(node.left)
             self.missed += 1  # the values put in are run-time ones
             return left if isinstance(left, str) else UNKNOWN
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            sides = [v for v in map(self.value, [node.left, node.right]) if isinstance(v, dict)]
+            return self._merged(sides[0], sides[-1]) if sides else self._miss()
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             number = self.value(node.operand)
             return -number if isinstance(number, int | float) else self._miss()
@@ -646,9 +668,11 @@ class Values:
     def _call(self, node: ast.Call):
         name = called_name(node)
         method_of = node.func.value if isinstance(node.func, ast.Attribute) else None
-        if name == "dict" and not node.args:
+        if name == "dict" and method_of is None and len(node.args) < 2:
             keys = [ast.Constant(k.arg) if k.arg else None for k in node.keywords]
             made = self._dict(ast.Dict(keys=keys, values=[k.value for k in node.keywords]))
+            shared = self.value(node.args[0]) if node.args else None
+            made = self._merged(shared, made) if isinstance(shared, dict) else made
             return self._apply(node, made)
         if name in {"model_json_schema", "schema"} and method_of is not None:
             cls = self.class_of(method_of)

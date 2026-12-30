@@ -17,13 +17,14 @@ VIEWS = {"values", "items", "copy"}
 # What can hold a tool's text. A change to anything else is of no interest.
 HOLDERS = (
     ast.Dict, ast.List, ast.Tuple, ast.Set, ast.ListComp, ast.SetComp, ast.GeneratorExp,
+    ast.DictComp,
     ast.FunctionDef, ast.AsyncFunctionDef,
 )  # fmt: skip
 MAKERS = {
     "Tool", "FunctionTool", "add_tool", "from_function", "tool", "prompt", "resource",
     "FastMCP", "Server", "MCPServer", "dict",
 }  # fmt: skip
-SHOWN = {"description", "instructions", "inputSchema"}
+SHOWN = {"description", "instructions", "inputSchema", "__doc__"}
 HOPS = 20
 ROUNDS = 5
 STEP_COST = 20
@@ -50,7 +51,13 @@ class Write:
 
 def writes_in(node: ast.AST) -> list[Write]:
     if isinstance(node, ast.Assign):
-        return [w for t in node.targets for w in _stored(t, node.value)]
+        found = [w for t in node.targets for w in _stored(t, node.value)]
+        more = node.value
+        if isinstance(more, ast.BinOp) and isinstance(more.op, ast.BitOr):
+            # `T = T | {...}`
+            same = [t for t in node.targets if getattr(t, "id", "") == getattr(more.left, "id", 0)]
+            found += [Write(more.left, UPDATE, more.right) for _ in same[:1]]
+        return found
     if isinstance(node, ast.AnnAssign) and node.value is not None:
         return _stored(node.target, node.value)
     if isinstance(node, ast.AugAssign):
@@ -76,15 +83,17 @@ def _stored(target: ast.AST, value: ast.AST) -> list[Write]:
 def _called(call: ast.Call) -> list[Write]:
     args = call.args
     if isinstance(call.func, ast.Name):
-        if call.func.id == "setattr" and len(args) == 3 and isinstance(args[1], ast.Constant):
-            return [Write(args[0], str(args[1].value), args[2])]
+        if call.func.id in {"setattr", "setitem"} and len(args) == 3:
+            return [Write(*args)]
         if call.func.id == "replace" and args:
             return [_keywords(args[0], call.keywords)]
         return []
     if not isinstance(call.func, ast.Attribute):
         return []
     target, name = call.func.value, call.func.attr
-    if name in {"setdefault", "__setitem__"} and len(args) == 2:
+    if name in {"setitem", "__setattr__", "__setitem__"} and len(args) == 3:
+        return [Write(*args)]  # operator.setitem(t, key, value), object.__setattr__(...)
+    if name in {"setdefault", "__setitem__", "__setattr__"} and len(args) == 2:
         return [Write(target, args[0], args[1])]
     if name == "append" and len(args) == 1:
         return [Write(target, None, args[0])]
@@ -97,7 +106,7 @@ def _called(call: ast.Call) -> list[Write]:
         return found + ([_keywords(target, call.keywords)] if call.keywords else [])
     if name == "replace" and len(args) == 1 and call.keywords:  # dataclasses, not str.replace
         return [_keywords(args[0], call.keywords)]
-    if name == "model_copy":
+    if name in {"model_copy", "copy"}:
         return [Write(target, UPDATE, k.value) for k in call.keywords if k.arg == "update"]
     return []
 
@@ -134,10 +143,11 @@ class Changes:
         self._lost: dict[int, list[str]] = {}
         for scope in scopes:
             for write in scope.writes:
-                key = self._key(write)
+                key = self._shown(write)
                 own = getattr(write.target, "id", "") == "self"  # a class filling in its own field
-                if id(write) not in landed and not own and key in SHOWN:
-                    text = f"the {key} set on line {write.value.lineno}, of something chosen later"
+                if id(write) not in landed and not own and key:
+                    line = getattr(write.target, "lineno", 0)
+                    text = f"the {key} set on line {line}, of something chosen later"
                     self._lost.setdefault(id(scope), []).append(text)
 
     @staticmethod
@@ -147,6 +157,16 @@ class Changes:
     def lost_in(self, scope) -> list[str]:
         """The texts this file sets on something that couldn't be found."""
         return self._lost.get(id(scope), [])
+
+    def _shown(self, write: Write) -> str | None:
+        """The field for the model's eyes that a write sets, if it is one."""
+        if write.key is UPDATE:
+            keys = write.value.keys if isinstance(write.value, ast.Dict) else []
+        else:
+            keys = [write.key]
+        known = [k if isinstance(k, str) else self._values.follow(k) for k in keys if k]
+        names = [getattr(k, "value", k) for k in known]
+        return next((n for n in names if isinstance(n, str) and n in SHOWN), None)
 
     def _key(self, write: Write):
         if not isinstance(write.key, ast.AST):
@@ -337,6 +357,8 @@ class Changes:
             held = list(place.values)
         elif isinstance(place, ast.ListComp | ast.GeneratorExp | ast.SetComp):
             held = [place.elt]
+        elif isinstance(place, ast.DictComp):
+            held = [place.value]
         else:
             held = []
         for key, value in self.of(place):
